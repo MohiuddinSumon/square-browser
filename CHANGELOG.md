@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WhatsApp, Play Store and other app buttons on websites now open their apps (they silently did nothing on Android 11+).
 - Tabs from the last session now load only when you open them, so a video or music in a background tab no longer starts playing by itself when the app reopens.
 - A downloaded file is no longer downloaded again when the app reopens.
+- When Android frees memory while the app is in the background, hidden tabs no longer all reload at once (and can't start playing); each reloads when you open it.
 - The tab switcher opens scrolled to the current tab and shows it more clearly.
 
 ### Planned

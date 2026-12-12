@@ -17,6 +17,8 @@
  *   userBlockedHosts: the user's block list; a link there is refused and reported through
  *     onBlockedUrl({ nativeEvent: { url } })
  *   textZoom: web page text size in percent
+ *   active: false while the tab is hidden. If the page's renderer dies then (Android frees
+ *     memory), the page reloads only once the tab is active again
  *   pullToRefreshEnabled: Android's own pull to refresh (default on)
  *   onFileDownload({ nativeEvent: { url, fileName, started, pageUrl, canGoBack, canGoForward } }):
  *     a download was handed to Android's download manager (started) or couldn't be (blob:/data:
@@ -58,6 +60,7 @@ export const SquareWebView = forwardRef(function SquareWebView(
     userBlockedHosts,
     onBlockedUrl,
     textZoom = 100,
+    active = true,
   },
   ref
 ) {
@@ -84,6 +87,7 @@ export const SquareWebView = forwardRef(function SquareWebView(
       userBlockedHosts={userBlockedHosts || NO_HOSTS}
       onBlockedUrl={onBlockedUrl}
       textZoom={textZoom}
+      active={active}
     />
   );
 });

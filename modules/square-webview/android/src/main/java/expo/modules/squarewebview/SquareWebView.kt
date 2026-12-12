@@ -75,8 +75,12 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
       field = value
       swipe.isEnabled = value
     }
+  /** True while this is the tab on screen. A hidden tab whose page died waits for it to reload. */
+  var active: Boolean = true
 
   private var loadedSourceUri: String? = null
+  /** The page a hidden tab lost when its renderer died; loaded when the tab is shown again. */
+  private var pendingReloadUrl: String? = null
   private var appliedStartScript: String? = null
   private var startScriptHandler: ScriptHandler? = null
   private val documentStartSupported =
@@ -138,7 +142,13 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
     val uri = sourceUri
     if (!uri.isNullOrEmpty() && uri != loadedSourceUri) {
       loadedSourceUri = uri
+      pendingReloadUrl = null
       webView.loadUrl(uri)
+    }
+    val pending = pendingReloadUrl
+    if (active && pending != null) {
+      pendingReloadUrl = null
+      webView.loadUrl(pending)
     }
   }
 
@@ -249,7 +259,9 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
     }
 
     // The renderer crashed or was killed to free memory. A WebView can't be used after that,
-    // so swap in a fresh one and reload the page instead of letting the app crash.
+    // so swap in a fresh one instead of letting the app crash. All tabs share one renderer, so
+    // this hits every tab at once: only the tab on screen reloads now; hidden tabs reload when
+    // they are opened, so they don't all load together and a video in one can't start playing.
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
       if (view !== webView) return true
       fullscreen.hide()
@@ -262,7 +274,16 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
       view.destroy()
       webView = createWebView()
       applyProps()
-      if (!url.isNullOrEmpty()) webView.loadUrl(url)
+      if (!url.isNullOrEmpty()) {
+        if (active) {
+          webView.loadUrl(url)
+        } else {
+          pendingReloadUrl = url
+          // The page and its media are gone: let BrowserTab drop this tab from the media
+          // notification (same message the page's playback script sends).
+          onMessage(mapOf("target" to id, "url" to url, "data" to """{"type":"mediaState","state":"none"}"""))
+        }
+      }
       return true
     }
   }

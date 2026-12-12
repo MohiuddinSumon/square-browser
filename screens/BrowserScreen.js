@@ -992,6 +992,8 @@ true;
           if (onBlocked) onBlocked(nativeEvent.url, inspectUrl(nativeEvent.url).blocked || 'site');
         }}
         source={webViewSource}
+        // Native engine only: a hidden tab whose page died reloads when it is opened again.
+        active={isActive}
         style={styles.webview}
         onNavigationStateChange={handleNavigationStateChange}
         onLoadStart={(e) => {
