@@ -18,8 +18,9 @@
  *     onBlockedUrl({ nativeEvent: { url } })
  *   textZoom: web page text size in percent
  *   pullToRefreshEnabled: Android's own pull to refresh (default on)
- *   onFileDownload({ nativeEvent: { url, fileName, started } }): a download was handed to
- *     Android's download manager (started) or couldn't be (blob:/data: links, errors)
+ *   onFileDownload({ nativeEvent: { url, fileName, started, pageUrl, canGoBack, canGoForward } }):
+ *     a download was handed to Android's download manager (started) or couldn't be (blob:/data:
+ *     links, errors). pageUrl is the last page that really loaded ('' if none).
  *
  * Ref methods: reload, goBack, goForward, stopLoading, injectJavaScript(js), loadUrl(url).
  * Other react-native-webview props are ignored; the native side applies the settings

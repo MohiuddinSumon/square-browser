@@ -101,7 +101,19 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
     view.addJavascriptInterface(pullGuard, PullGuard.NAME)
     view.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
       val name = Downloads.start(context, url, userAgent, contentDisposition, mimeType, view.url)
-      onFileDownload(mapOf("target" to id, "url" to url, "fileName" to (name ?: ""), "started" to (name != null)))
+      // pageUrl: the last page that actually loaded ("" if none, e.g. a tab opened only for
+      // the download). JS saves that as the tab's URL instead of the file link, so reopening
+      // the app doesn't download the file again.
+      val pageUrl = view.copyBackForwardList().currentItem?.url ?: ""
+      onFileDownload(mapOf(
+        "target" to id,
+        "url" to url,
+        "fileName" to (name ?: ""),
+        "started" to (name != null),
+        "pageUrl" to pageUrl,
+        "canGoBack" to view.canGoBack(),
+        "canGoForward" to view.canGoForward(),
+      ))
     }
     swipe.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     return view

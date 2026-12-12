@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed pages that could no longer scroll after a full-screen pop-up ad was blocked.
 - Fixed the Products page layout and headers sitting under the status bar or camera on History, Bookmarks and Products.
 - WhatsApp, Play Store and other app buttons on websites now open their apps (they silently did nothing on Android 11+).
+- Tabs from the last session now load only when you open them, so a video or music in a background tab no longer starts playing by itself when the app reopens.
+- A downloaded file is no longer downloaded again when the app reopens.
+- The tab switcher opens scrolled to the current tab and shows it more clearly.
 
 ### Planned
 - iOS support
