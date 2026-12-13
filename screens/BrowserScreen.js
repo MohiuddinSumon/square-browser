@@ -528,6 +528,8 @@ const BrowserTab = ({
   const webViewRef = useRef(null);
   const stayInBrowser = useRef(null);
   const viewTag = useRef(null);
+  // The last file link this tab downloaded (native engine), see onFileDownload.
+  const downloadUrl = useRef(null);
   // Last SafeSearch redirect, so a site that drops the parameter cannot cause a loop.
   const lastSafeRedirect = useRef(0);
 
@@ -576,6 +578,8 @@ const BrowserTab = ({
   }, [t, loadInPage]);
 
   const handleNavigationStateChange = useCallback((navState) => {
+    // A late report for a file this tab downloaded must not become the tab's URL again.
+    if (navState.url && navState.url === downloadUrl.current) return;
     // Notify parent to update context/tab state (url, canGoBack, canGoForward)
     onUpdateState(navState);
     // Detect Cloudflare challenge page so parent can show an info banner
@@ -958,6 +962,20 @@ true;
         }}
         // Native engine only: a page started a download (Android's download manager has it).
         onFileDownload={({ nativeEvent }) => {
+          // Keep the page on screen as the tab's URL, not the file link: a saved file link
+          // is loaded again when the app reopens, which downloads the file a second time.
+          // A tab opened only for the download has no page and becomes a Home tab.
+          if (nativeEvent.pageUrl !== undefined) {
+            downloadUrl.current = nativeEvent.url;
+            const pageUrl = nativeEvent.pageUrl || 'about:blank';
+            if (pageUrl !== tab.url) {
+              onUpdateState({
+                url: pageUrl,
+                canGoBack: nativeEvent.canGoBack,
+                canGoForward: nativeEvent.canGoForward,
+              });
+            }
+          }
           ToastAndroid.show(
             nativeEvent.started
               ? t('browser.downloadStarted', { name: nativeEvent.fileName })
@@ -974,6 +992,8 @@ true;
           if (onBlocked) onBlocked(nativeEvent.url, inspectUrl(nativeEvent.url).blocked || 'site');
         }}
         source={webViewSource}
+        // Native engine only: a hidden tab whose page died reloads when it is opened again.
+        active={isActive}
         style={styles.webview}
         onNavigationStateChange={handleNavigationStateChange}
         onLoadStart={(e) => {
@@ -1109,6 +1129,7 @@ const BrowserScreen = ({ navigation }) => {
     userAgent,
     tabs,
     activeTabIndex,
+    restoredTabIds,
     addTab,
     addTabInBackground,
     closeTab,
@@ -1337,6 +1358,10 @@ const BrowserScreen = ({ navigation }) => {
   // Refs to track WebViews for all tabs
   const activeWebViewRef = useRef(null);
 
+  // Restored tabs that have been opened this session. A restored tab gets its WebView the
+  // first time it is opened and keeps it from then on (unmounting would lose its history).
+  const openedTabIds = useRef(new Set());
+
   // Update global ref when active tab changes.
   // CRITICAL: Check for equality to prevent infinite context updates
   const handleRegisterRef = useCallback((ref) => {
@@ -1561,6 +1586,12 @@ const BrowserScreen = ({ navigation }) => {
               return null; // Don't persist blank tabs
             }
 
+            // Tabs restored from the last session wait until they are opened, like Chrome:
+            // loading them all at startup let a hidden YouTube tab start playing and made a
+            // tab whose page was a file link download it again.
+            if (isActive) openedTabIds.current.add(tab.id);
+            if (restoredTabIds.has(tab.id) && !openedTabIds.current.has(tab.id)) return null;
+
             // 2. If it's a real URL: Render BrowserTab (Persistent)
             return (
               <BrowserTab
@@ -1732,9 +1763,14 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
   const scrimOpacity = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(false);
   const sheetOffset = Dimensions.get('window').height;
+  const listRef = useRef(null);
+  const scrolledToActive = useRef(false);
 
   useEffect(() => {
     if (visible) {
+      scrolledToActive.current = false;
+      // Reopened while still closing: the list is already there and won't report a new size.
+      if (listRef.current) scrollToActiveTab();
       setMounted(true);
       translateY.setValue(sheetOffset);
       scrimOpacity.setValue(0);
@@ -1803,6 +1839,26 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
     ]);
   };
 
+  // Open the list with the current tab in view (once per opening; closing tabs later
+  // shouldn't make the list jump).
+  const scrollToActiveTab = () => {
+    if (scrolledToActive.current || !listRef.current) return;
+    scrolledToActive.current = true;
+    if (activeTabIndex > 0 && activeTabIndex < tabs.length) {
+      listRef.current.scrollToIndex({ index: activeTabIndex, viewPosition: 0.5, animated: false });
+    }
+  };
+
+  // The row isn't laid out yet (long lists render in batches): jump close, then try again.
+  const handleScrollToIndexFailed = ({ index, averageItemLength }) => {
+    listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+    setTimeout(() => {
+      if (index < tabs.length) {
+        listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
+      }
+    }, 50);
+  };
+
   if (!mounted) return null;
 
   const hasTabs = tabs.length > 0;
@@ -1857,14 +1913,17 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
 
           {hasTabs ? (
             <FlatList
+              ref={listRef}
               data={tabs}
               keyExtractor={(item) => item.id}
+              onContentSizeChange={scrollToActiveTab}
+              onScrollToIndexFailed={handleScrollToIndexFailed}
               renderItem={({ item, index }) => (
                 <Pressable
                   style={({ pressed }) => [
                     styles.tabItemCompact,
                     {
-                      backgroundColor: colors.surfaceAlt,
+                      backgroundColor: activeTabIndex === index ? colors.accentSoft : colors.surfaceAlt,
                       borderColor: activeTabIndex === index ? colors.accent : 'transparent',
                     },
                     pressed && { transform: [{ scale: animation.pressScale }] },
@@ -1875,6 +1934,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
                       onClose();
                     }
                   }}
+                  accessibilityState={{ selected: activeTabIndex === index }}
                 >
                   <View style={styles.tabInfoCompact}>
                     <Ionicons name="globe" size={16} color={activeTabIndex === index ? colors.accent : colors.textSecondary} />
