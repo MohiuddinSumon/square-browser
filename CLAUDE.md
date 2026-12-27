@@ -97,6 +97,10 @@ Each tab maintains its own WebView instance to preserve navigation history. Key 
 
 **Critical**: Never unmount a non-active tab's WebView - this breaks navigation history. The conditional display approach preserves all tab states.
 
+Tabs restored from the last session (`restoredTabIds` in BrowserContext) get no WebView until they are first opened (`openedTabIds` in BrowserScreen); from then on they stay mounted. Loading them all at startup made a hidden YouTube tab start playing and a tab whose saved URL was a file link download it again. Tabs created during the session mount at once. With the native engine, `onFileDownload` also reports `pageUrl` (the last page that really loaded), and BrowserTab saves that as the tab's URL instead of the file link (a tab opened only for a download becomes a Home tab). The classic engine has no download event on Android, so there only the lazy loading applies.
+
+All WebViews share one renderer process, so when Android kills it (usually while the app is in the background) every tab gets a fresh WebView at once. With the native engine only the tab on screen reloads right away: BrowserTab passes `active={isActive}`, and a hidden tab keeps the lost URL (`pendingReloadUrl` in `SquareWebView.kt`) until it is opened, and posts a `mediaState: none` message so it leaves the media notification.
+
 ### URL Handling
 
 The app handles deep linking from external apps via `expo-linking` in `App.js`:

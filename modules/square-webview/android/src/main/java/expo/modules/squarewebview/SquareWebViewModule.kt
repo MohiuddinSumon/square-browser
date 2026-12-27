@@ -49,6 +49,7 @@ class SquareWebViewModule : Module() {
         view.userBlockedHosts = hosts.orEmpty().map { it.lowercase() }.toSet()
       }
       Prop("textZoom") { view: SquareWebView, percent: Int? -> view.textZoom = percent ?: 100 }
+      Prop("active") { view: SquareWebView, active: Boolean? -> view.active = active ?: true }
 
       // Runs once per prop update, after every changed prop is set, so the user agent and
       // scripts are in place before the first page load.

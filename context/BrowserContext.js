@@ -33,6 +33,9 @@ export const BrowserProvider = ({ children }) => {
   const [tabs, setTabs] = useState([]);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [tabsInitialized, setTabsInitialized] = useState(false);
+  // Ids of the tabs restored from the last session. BrowserScreen loads each of these only
+  // when it is first opened, so a hidden tab can't start playing or re-download a file.
+  const [restoredTabIds, setRestoredTabIds] = useState(() => new Set());
 
   const activeTab = tabsInitialized && tabs.length > 0 ? tabs[activeTabIndex] || tabs[0] : { url: 'about:blank', canGoBack: false, canGoForward: false };
   const currentUrl = tabsInitialized ? activeTab.url : 'about:blank';
@@ -262,6 +265,7 @@ export const BrowserProvider = ({ children }) => {
       const loadedTabs = await loadTabs();
       const loadedActiveTabIndex = await loadActiveTabIndex();
       setTabs(loadedTabs);
+      setRestoredTabIds(new Set(loadedTabs.map(tab => tab.id)));
       activeTabIndexRef.current = Math.min(loadedActiveTabIndex, loadedTabs.length - 1);
       setActiveTabIndex(Math.min(loadedActiveTabIndex, loadedTabs.length - 1));
       setTabsInitialized(true);
@@ -872,6 +876,7 @@ export const BrowserProvider = ({ children }) => {
     tabs,
     activeTabIndex,
     activeTab,
+    restoredTabIds,
     addTab,
     addTabInBackground,
     closeTab,
@@ -948,7 +953,7 @@ export const BrowserProvider = ({ children }) => {
     blockedNotice,
     setBlockedNotice,
   }), [
-    history, bookmarks, tabs, activeTabIndex, activeTab, addTab, addTabInBackground, closeTab, closeAllTabs,
+    history, bookmarks, tabs, activeTabIndex, activeTab, restoredTabIds, addTab, addTabInBackground, closeTab, closeAllTabs,
     setActiveTabIndex, updateTabState, currentUrl, navigateTo, navigateToNewTab, webViewRef,
     addHistoryEntry, toggleBookmark, importBookmarks, checkIsBookmarked, refresh, desktopMode,
     adBlockEnabled, showTabSwitcher, todayStats, yesterdayStats, userAgent,
