@@ -1,147 +1,43 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Why a Browser That Won't Let You Delete Your History Changed Everything | SquareBrowser Blog</title>
-  <meta name="description" content="What happens to your browsing habits when your history is permanent and undeletable? The answer is surprisingly powerful — and it's backed by behavioral science.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why Use a Browser That Won’t Delete Its History? | SquareBrowser</title>
+  <meta name="description" content="What clearing your history really does, why a permanent record makes browsing more deliberate, and how to keep one without giving up your privacy.">
   <link rel="canonical" href="https://squarebrowser.com/blog/permanent-history-accountability">
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SquareBrowser">
   <meta property="og:url" content="https://squarebrowser.com/blog/permanent-history-accountability">
-  <meta property="og:title" content="Why a Browser That Won't Let You Delete Your History Changed Everything">
-  <meta property="og:description" content="The most powerful privacy tool isn't encryption — it's honest self-knowledge. Here's what happens when you can't hide your browsing from yourself.">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Why a Browser That Won't Let You Delete Your History Changed Everything","description":"Permanent browsing history as an accountability tool — the behavioral science behind why it works.","author":{"@type":"Organization","name":"SquareBrowser"},"publisher":{"@type":"Organization","name":"SquareBrowser","url":"https://squarebrowser.com/"},"datePublished":"2026-04-24","url":"https://squarebrowser.com/blog/permanent-history-accountability"}</script>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700;1,9..144,900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-  <style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --cream: #F0E8DA; --cream-alt: #E8DFCF; --cream-deep: #DDD3C2;
-    --forest: #1A3324; --forest-mid: #2D5A3D; --forest-lt: #E2EDE5;
-    --amber: #B5661A; --amber-lt: #FEF0DA;
-    --sage: #5B7A65; --text: #181F16; --muted: #72836F; --border: #CFC7B8;
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.06); --shadow: 0 8px 32px rgba(0,0,0,0.1);
-    --r: 14px; --r-lg: 22px;
-    --font-d: 'Fraunces', serif; --font-b: 'DM Sans', sans-serif;
-  }
-  [data-theme="dark"] {
-    --cream: #0E1B12; --cream-alt: #172116; --cream-deep: #1F2E22;
-    --forest-lt: #1A2E1E; --amber-lt: #2E1C08;
-    --text: #E5EDE0; --muted: #7F9280; --border: #2A3D2D;
-  }
-  html { scroll-behavior: smooth; }
-  body { font-family: var(--font-b); background: var(--cream); color: var(--text); line-height: 1.7; transition: background 0.4s, color 0.4s; overflow-x: hidden; }
-  a { color: inherit; }
-
-  .noise { position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0.03; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 200px; }
-
-  nav { position: sticky; top: 0; z-index: 200; background: rgba(240,232,218,0.88); backdrop-filter: blur(24px); border-bottom: 1px solid var(--border); transition: background 0.4s; }
-  [data-theme="dark"] nav { background: rgba(14,27,18,0.9); }
-  .nav-inner { max-width: 1180px; margin: 0 auto; padding: 0 40px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
-  .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .nav-logo img { width: 32px; height: 32px; border-radius: 9px; box-shadow: var(--shadow-sm); }
-  .nav-logo-name { font-family: var(--font-d); font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
-  .nav-right { display: flex; align-items: center; gap: 4px; }
-  .nav-link { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 9px; transition: all 0.2s; }
-  .nav-link:hover { color: var(--text); background: var(--cream-alt); }
-  .theme-btn { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--cream-alt); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-  .theme-btn:hover { background: var(--cream-deep); }
-  .nav-cta { font-family: var(--font-d); font-size: 14px; font-weight: 700; color: var(--cream); background: var(--forest); text-decoration: none; padding: 10px 20px; border-radius: 10px; margin-left: 8px; transition: all 0.2s; }
-  .nav-cta:hover { background: var(--forest-mid); }
-
-  .article-wrap { max-width: 720px; margin: 0 auto; padding: 64px 40px 100px; }
-  .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
-  .breadcrumb a { color: var(--amber); text-decoration: none; }
-  .breadcrumb a:hover { text-decoration: underline; }
-
-  .article-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
-  .article-cat { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border-radius: 100px; background: var(--amber-lt); color: var(--amber); border: 1px solid rgba(181,102,26,0.2); }
-  .article-time { font-size: 13px; color: var(--muted); }
-
-  h1 { font-family: var(--font-d); font-size: clamp(32px, 5vw, 54px); font-weight: 900; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 24px; }
-  h1 em { font-style: italic; color: var(--amber); }
-  .article-intro { font-size: 19px; color: var(--muted); line-height: 1.75; font-style: italic; margin-bottom: 44px; padding-bottom: 44px; border-bottom: 2px solid var(--border); }
-
-  h2 { font-family: var(--font-d); font-size: clamp(22px, 3vw, 30px); font-weight: 700; letter-spacing: -0.025em; margin: 52px 0 18px; color: var(--text); }
-  h3 { font-family: var(--font-d); font-size: 21px; font-weight: 700; margin: 36px 0 14px; color: var(--text); letter-spacing: -0.015em; }
-  p { font-size: 17px; color: var(--text); margin-bottom: 22px; line-height: 1.8; }
-  strong { font-weight: 600; }
-  ul, ol { padding-left: 26px; margin-bottom: 22px; }
-  li { font-size: 17px; margin-bottom: 12px; line-height: 1.7; }
-
-  .callout { background: var(--amber-lt); border-left: 4px solid var(--amber); border-radius: 0 var(--r) var(--r) 0; padding: 22px 26px; margin: 36px 0; }
-  .callout p { margin: 0; color: var(--text); font-size: 16px; line-height: 1.7; }
-  [data-theme="dark"] .callout { background: rgba(181,102,26,0.12); }
-
-  blockquote { border-left: 4px solid var(--amber); padding: 20px 28px; margin: 36px 0; background: var(--amber-lt); border-radius: 0 var(--r) var(--r) 0; }
-  blockquote p { margin: 0; font-family: var(--font-d); font-size: 22px; font-style: italic; color: var(--text); line-height: 1.45; letter-spacing: -0.01em; }
-  [data-theme="dark"] blockquote { background: rgba(181,102,26,0.12); }
-
-  .app-cta { background: var(--forest); border-radius: var(--r-lg); padding: 40px; margin: 52px 0; text-align: center; position: relative; overflow: hidden; }
-  .app-cta::before { content: 'LIVE'; position: absolute; font-family: var(--font-d); font-size: 130px; font-weight: 900; font-style: italic; color: var(--forest-mid); right: -10px; bottom: -22px; line-height: 1; pointer-events: none; letter-spacing: -0.04em; }
-  .app-cta-inner { position: relative; z-index: 1; }
-  .app-cta h3 { font-family: var(--font-d); font-size: 26px; font-weight: 700; font-style: italic; color: var(--cream); margin: 0 0 12px; letter-spacing: -0.02em; }
-  .app-cta p { color: rgba(226,237,229,0.75); margin-bottom: 24px; font-size: 16px; }
-  .app-cta a { display: inline-flex; align-items: center; gap: 8px; background: var(--cream); color: var(--forest); font-family: var(--font-d); font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: var(--r); text-decoration: none; transition: all 0.2s; }
-  .app-cta a:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
-
-  .related { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--border); }
-  .related-title { font-family: var(--font-d); font-size: 22px; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.02em; }
-  .related-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .related-card { background: var(--cream-alt); border: 1px solid var(--border); border-radius: var(--r); padding: 22px; text-decoration: none; color: var(--text); transition: all 0.25s; }
-  .related-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-  .related-cat { font-size: 11px; font-weight: 700; color: var(--amber); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
-  .related-title-card { font-family: var(--font-d); font-size: 16px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
-
-  footer { padding: 40px; border-top: 1px solid var(--border); background: var(--cream-alt); }
-  .footer-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .footer-copy { font-size: 13px; color: var(--muted); }
-  .footer-links { display: flex; gap: 20px; }
-  .footer-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
-  .footer-links a:hover { color: var(--amber); }
-
-  @media (max-width: 640px) {
-    .nav-inner { padding: 0 20px; }
-    .nav-link { display: none; }
-    .article-wrap { padding: 48px 20px 80px; }
-    .related-grid { grid-template-columns: 1fr; }
-    footer { padding: 32px 20px; }
-    .footer-inner { flex-direction: column; gap: 16px; }
-  }
-  </style>
+  <meta property="og:title" content="Why a Browser That Won’t Let You Delete Your History Changes How You Browse">
+  <meta property="og:description" content="What clearing your history really does, why a permanent record makes browsing more deliberate, and how to keep one without giving up your privacy.">
+  <meta property="og:image" content="https://squarebrowser.com/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SquareBrowser, the Android browser with a daily limit">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1A3324">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="preload" href="/assets/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>try{var t=localStorage.getItem('sb-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://squarebrowser.com/#org","name":"SquareBrowser","url":"https://squarebrowser.com/","logo":"https://squarebrowser.com/icon.png","sameAs":["https://github.com/MohiuddinSumon/square-browser","https://play.google.com/store/apps/details?id=com.squarebrowser.app"]},{"@type":"Article","headline":"Why a Browser That Won’t Let You Delete Your History Changes How You Browse","description":"What clearing your history really does, why a permanent record makes browsing more deliberate, and how to keep one without giving up your privacy.","image":"https://squarebrowser.com/assets/social-card.png","author":{"@id":"https://squarebrowser.com/#org"},"publisher":{"@id":"https://squarebrowser.com/#org"},"datePublished":"2026-04-24","dateModified":"2026-12-27","mainEntityOfPage":"https://squarebrowser.com/blog/permanent-history-accountability"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://squarebrowser.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://squarebrowser.com/blog"},{"@type":"ListItem","position":3,"name":"Why a Browser That Won’t Let You Delete Your History Changes How You Browse","item":"https://squarebrowser.com/blog/permanent-history-accountability"}]}]}</script>
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
-
-  <nav>
-    <div class="nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="/icon.png" alt="SB">
-        <span class="nav-logo-name">SquareBrowser</span>
-      </a>
-      <div class="nav-right">
-        <a href="/blog/" class="nav-link">Blog</a>
-        <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
-        <a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app" class="nav-cta">Download Free</a>
-      </div>
-    </div>
-  </nav>
-
-  <article class="article-wrap">
-    <p class="breadcrumb"><a href="/">Home</a> / <a href="/blog/">Blog</a> / Accountability</p>
-
-    <div class="article-meta">
-      <span class="article-cat">Accountability</span>
-      <span class="article-time">April 2026 · 5 min read</span>
-    </div>
-
-    <h1>Why a Browser That Won't Let You Delete Your History Changed Everything</h1>
-
-    <p class="article-intro">Most browsers give you a "Clear History" button. SquareBrowser doesn't have one. Here's why that one missing button might be the most important feature in any mobile browser — and what the behavioral science says about why it works.</p>
-
-    <h2>The strange comfort of the delete button</h2>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><img src="/assets/icon-96.png" alt="" width="34" height="34">SquareBrowser</a>
+    <nav aria-label="Main"><a class="long" href="/#guides">Guides</a><a href="/blog" aria-current="page">Blog</a><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dblog-nav">Get the app</a></nav>
+    <button class="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div></header>
+  <main id="main">
+<article class="article">
+<p class="crumbs"><a href="/">Home</a> / <a href="/blog">Blog</a></p>
+<h1>Why a Browser That Won’t Let You Delete Your History Changes How You Browse</h1>
+<p class="date"><time datetime="2026-04-24">April 24, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time>. 5 min read.</p>
+<p class="lede">Most browsers give you a "Clear History" button. SquareBrowser doesn't have one. Here's why that one missing button might be the most important feature in any mobile browser — and what the behavioral science says about why it works.</p>
+<h2>The strange comfort of the delete button</h2>
     <p>Every major browser — Chrome, Firefox, Safari — has a clear history function. You can delete the last hour, the last day, everything. It takes about three taps. Most of us use it without thinking much about why.</p>
     <p>But ask yourself: what does clearing your history actually accomplish? Your internet service provider still knows what you visited. Your employer's network still logged it. The websites you visited still recorded your IP address. The only thing clearing your history really does is hide your behavior from yourself.</p>
     <p>And that, it turns out, is exactly the problem.</p>
@@ -154,7 +50,7 @@
       <p>"Your life is leaking through your screen. Are these sites worth your soul?"</p>
     </blockquote>
 
-    <p>This is the quote that appears on the SquareBrowser home screen. It's blunt. It's designed to create a moment of pause. And that's exactly what permanent history does on a longer timescale — it creates a record that makes the abstract cost of mindless browsing feel concrete and real.</p>
+    <p>This is one of the lines that appear on the SquareBrowser home screen. It's blunt. It's designed to create a moment of pause. And that's exactly what permanent history does on a longer timescale — it creates a record that makes the abstract cost of mindless browsing feel concrete and real.</p>
 
     <h2>The psychology of permanence</h2>
     <p>There's a specific reason permanence matters — it's not just about visibility, it's about irreversibility.</p>
@@ -172,7 +68,7 @@
     </ul>
     <p>This is the opposite of the surveillance model used by most browsers, which collect your history for advertising and profiling while making it easy for you to delete it locally. SquareBrowser collects nothing externally, but makes the local record permanent — because the audience for that record is you, and you deserve honesty about your own behavior.</p>
 
-    <div class="callout">
+    <div class="note">
       <p><strong>Privacy note:</strong> All SquareBrowser data — history, bookmarks, usage stats — is stored using Android's private storage. It cannot be accessed by other apps and is never transmitted anywhere. The "permanence" only applies to you, within the app.</p>
     </div>
 
@@ -189,54 +85,15 @@
     <p>The most common objection to permanent history is that it feels uncomfortable. That's not an accident — it's the mechanism. Comfortable forgetting is what enables unconscious patterns to persist. Mild, occasional discomfort is what prompts reflection and change.</p>
     <p>You don't have to look at your history every day. But knowing it's there — complete, honest, and permanent — changes the texture of every browsing session in a small but meaningful way.</p>
     <p>That's the whole idea.</p>
-
-    <div class="app-cta">
-      <div class="app-cta-inner">
-        <h3>Try accountable browsing</h3>
-        <p>Free, open source, everything stays on your device. No exceptions.</p>
-        <a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.92 20.16,13.19L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/></svg>
-          Download Free on Google Play
-        </a>
-      </div>
-    </div>
-
-    <div class="related">
-      <h3 class="related-title">More from the blog</h3>
-      <div class="related-grid">
-        <a href="/blog/how-to-reduce-screen-time-android" class="related-card">
-          <div class="related-cat">Digital Wellness</div>
-          <div class="related-title-card">How to Reduce Screen Time on Android Without Willpower</div>
-        </a>
-        <a href="/blog/internet-addiction-how-to-break-free" class="related-card">
-          <div class="related-cat">Phone Addiction</div>
-          <div class="related-title-card">The Science of Internet Addiction — and the Simple Tools That Actually Help</div>
-        </a>
-      </div>
-    </div>
-  </article>
-
-  <footer>
-    <div class="footer-inner">
-      <span class="footer-copy">© 2026 SquareBrowser · Free, open source, and private.</span>
-      <div class="footer-links">
-        <a href="/privacy">Privacy Policy</a>
-        <a href="/terms">Terms</a>
-        <a href="https://github.com/MohiuddinSumon/square-browser">GitHub</a>
-      </div>
-    </div>
-  </footer>
-
-  <script>
-    const btn = document.getElementById('themeBtn');
-    const html = document.documentElement;
-    if (localStorage.getItem('sb-theme') === 'dark') { html.setAttribute('data-theme','dark'); btn.textContent = '☀️'; }
-    btn.addEventListener('click', () => {
-      const dark = html.getAttribute('data-theme') === 'dark';
-      html.setAttribute('data-theme', dark ? 'light' : 'dark');
-      btn.textContent = dark ? '🌙' : '☀️';
-      localStorage.setItem('sb-theme', dark ? 'light' : 'dark');
-    });
-  </script>
+<aside class="cta forest"><h2>Give your browsing a limit</h2><p>SquareBrowser is a free Android browser with a daily limit, Strict Mode and a private history.</p><a class="button" href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dblog-permanent">Get it free on Google Play</a></aside>
+<h2>Read next</h2>
+<ul class="links"><li><a href="/blog/how-to-reduce-screen-time-android"><strong>How to Reduce Screen Time on Android Without Relying on Willpower</strong><span>Willpower runs out. Five changes to your Android phone that cut screen time by design: hard limits, Strict Mode, visible history, a quieter home screen and phone-free hours.</span></a></li><li><a href="/daily-time-limit-browser"><strong>A browser with a daily time limit</strong><span>Set your minutes, and what happens when they run out</span></a></li><li><a href="/block-websites-on-android"><strong>How to block websites on Android</strong><span>Four ways, what each one covers and where it leaks</span></a></li></ul>
+</article>
+  </main>
+  <footer lang="en"><div class="wrap">
+    <div class="cols"><div><h2>Guides</h2><ul><li><a href="/daily-time-limit-browser">Daily time limit</a></li><li><a href="/accountability-browser">Accountability browser</a></li><li><a href="/block-websites-on-android">Block websites on Android</a></li><li><a href="/browser-without-incognito">Browser without incognito</a></li><li><a href="/digital-wellbeing-alternative">Digital Wellbeing alternative</a></li></ul></div><div><h2>SquareBrowser</h2><ul><li><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dfooter">Google Play</a></li><li><a href="https://github.com/MohiuddinSumon/square-browser">Source code</a></li><li><a href="/blog">Blog</a></li><li><a href="/bn" lang="bn">বাংলা</a></li></ul></div><div><h2>Help and legal</h2><ul><li><a href="https://github.com/MohiuddinSumon/square-browser/issues">Report a problem</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of service</a></li><li><a href="https://wise.com/pay/me/mdmohiuddina3">Support the project</a></li></ul></div><div><h2>Other projects</h2><ul><li><a href="https://loveledger.squarebrowser.com/">LoveLedger</a></li><li><a href="https://logbook.squarebrowser.com/">Logbook</a></li><li><a href="https://salahdaily.squarebrowser.com/">Salah Daily</a></li><li><a href="https://www.fellowcoder.com/">Fellow Coder</a></li></ul></div></div>
+    <p class="small">SquareBrowser is free and open source under the MIT license. Google Play and Android are trademarks of Google LLC.</p>
+  </div></footer>
+  <script src="/assets/site.js" defer></script>
 </body>
 </html>

@@ -65,7 +65,7 @@ SquareBrowser/
 ├── components/          # Reusable UI components
 │   ├── AddressBar.js
 │   ├── HomeScreen.js
-│   └── NavigationControls.js
+│   └── SettingsList.js
 ├── context/             # React Context providers
 │   └── BrowserContext.js
 ├── screens/             # Screen components
