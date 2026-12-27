@@ -1,391 +1,213 @@
 /**
  * Copyright (c) 2025 SquareBrowser Contributors
  *
- * HomeScreen - Modern home screen with quick shortcuts and time accountability
+ * HomeScreen — opens on the question the browser exists for: how much time went where today,
+ * and how much is left. Bookmarks and most-visited sites follow.
  */
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Alert, Platform, Dimensions, StatusBar } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useBrowser } from '../context/BrowserContext';
 import { getTheme } from '../theme';
 import { formatDuration as formatDurationWith } from '../i18n';
+import { hostOf } from '../utils/url';
+import SiteIcon from './SiteIcon';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const HomeScreen = ({ bottomInset = 0 }) => {
+  const {
+    history, bookmarks, navigateTo, addTab, todayStats, yesterdayStats, isDarkMode, t,
+    timerEnabled, dailyLimitMs, extensionMs, todayElapsedMs,
+  } = useBrowser();
+  const navigation = useNavigation();
+  const { colors, borderRadius, animation } = getTheme(isDarkMode);
+  const duration = (ms) => formatDurationWith(t, ms);
 
-// Icon + colour for each quote, in the same order as the "home.quotes" list in i18n/*.js
-const QUOTE_STYLES = [
-  { icon: 'hourglass-outline', color: '#FF9800' },
-  { icon: 'calendar-outline', color: '#9E9E9E' },
-  { icon: 'warning-outline', color: '#F44336' },
-  { icon: 'time-outline', color: '#FF9800' },
-  { icon: 'cash-outline', color: '#4CAF50' },
-  { icon: 'person-outline', color: '#2196F3' },
-  { icon: 'radio-button-on-outline', color: '#FF9800' },
-  { icon: 'sunny-outline', color: '#FFC107' },
-  { icon: 'hourglass-outline', color: '#9E9E9E' },
-  { icon: 'diamond-outline', color: '#9C27B0' },
-  { icon: 'flower-outline', color: '#E91E63' },
-  { icon: 'cloud-off-outline', color: '#9E9E9E' },
-  { icon: 'leaf-outline', color: '#4CAF50' },
-  { icon: 'moon-outline', color: '#3F51B5' },
-  { icon: 'water-outline', color: '#00BCD4' },
-  { icon: 'people-outline', color: '#795548' },
-  { icon: 'hourglass-outline', color: '#FF5722' },
-  { icon: 'heart-outline', color: '#E91E63' },
-  { icon: 'notifications-off-outline', color: '#607D8B' },
-  { icon: 'timer-outline', color: '#FF9800' },
-  { icon: 'eye-off-outline', color: '#F44336' },
-  { icon: 'git-branch-outline', color: '#4CAF50' },
-  { icon: 'trophy-outline', color: '#FFC107' },
-  { icon: 'hand-left-outline', color: '#F44336' },
-  { icon: 'ribbon-outline', color: '#9E9E9E' },
-  { icon: 'flash-outline', color: '#FFC107' },
-  { icon: 'notifications-outline', color: '#9E9E9E' },
-  { icon: 'compass-outline', color: '#00BCD4' },
-  { icon: 'swap-horizontal-outline', color: '#FF9800' },
-  { icon: 'barbell-outline', color: '#607D8B' },
-];
+  const quotes = t('home.quotes');
+  // Picked once per visit; the text follows the current language.
+  const quoteIndex = useMemo(() => Math.floor(Math.random() * quotes.length), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-const HomeScreen = () => {
-  const { history, bookmarks, navigateTo, addTab, todayStats, yesterdayStats, isDarkMode, t } = useBrowser();
+  const sum = (stats) => Object.values(stats).reduce((a, b) => a + b, 0);
+  // The timer counts all time in the browser, so with a limit on, show the number it uses.
+  const usedToday = timerEnabled ? todayElapsedMs : sum(todayStats);
+  const usedYesterday = sum(yesterdayStats);
+  const limit = dailyLimitMs + (extensionMs || 0);
+  const left = Math.max(0, limit - todayElapsedMs);
+  const runningOut = left <= 10 * 60000;
 
-  // Recent bookmarks for quick access
-  const quickBookmarks = useMemo(() => {
-    return [...bookmarks].reverse().slice(0, 4);
-  }, [bookmarks]);
+  const topToday = useMemo(
+    () => Object.entries(todayStats).filter(([, ms]) => ms >= 60000).sort((a, b) => b[1] - a[1]).slice(0, 3),
+    [todayStats]
+  );
 
-  // Colors based on theme
-  const theme = getTheme(isDarkMode);
-  const colors = {
-    bg: theme.colors.groupedBackground,
-    card: theme.colors.surface,
-    text: theme.colors.text,
-    subtext: theme.colors.textSecondary,
-    border: theme.colors.separator,
-    accent: theme.colors.accent,
-    accentGradient: [theme.colors.accent, '#0062CC'],
-    danger: theme.colors.danger,
-    success: theme.colors.success,
-    warning: theme.colors.warning,
-  };
-
-  // Pick the quote once per visit; the text follows the current language.
-  const quoteIndex = useMemo(() => Math.floor(Math.random() * QUOTE_STYLES.length), []);
-  const randomQuote = { ...QUOTE_STYLES[quoteIndex], text: t('home.quotes')[quoteIndex] };
-
-  const formatDuration = (ms) => formatDurationWith(t, ms);
-
-  const totalToday = useMemo(() => Object.values(todayStats).reduce((a, b) => a + b, 0), [todayStats]);
+  const quickBookmarks = useMemo(() => [...bookmarks].reverse().slice(0, 4), [bookmarks]);
 
   const mostVisited = useMemo(() => {
-    const uniqueSites = {};
-    history.forEach(item => {
-      if (!uniqueSites[item.url] || uniqueSites[item.url].visitCount < item.visitCount) {
-        uniqueSites[item.url] = item;
-      }
+    const byUrl = new Map();
+    history.forEach((item) => {
+      const known = byUrl.get(item.url);
+      if (!known || known.visitCount < item.visitCount) byUrl.set(item.url, item);
     });
-
-    return Object.values(uniqueSites)
-      .sort((a, b) => b.visitCount - a.visitCount)
-      .slice(0, 6);
+    return [...byUrl.values()].sort((a, b) => b.visitCount - a.visitCount).slice(0, 5);
   }, [history]);
 
-  const getFavicon = (url) => {
-    try {
-      const domain = new URL(url).hostname;
-      return `https://www.google.com/s2/favicons?sz=128&domain=${domain}`;
-    } catch (e) {
-      return null;
-    }
+  const handleLongPress = (url) => {
+    Alert.alert(t('home.siteOptions'), url, [
+      { text: t('home.openCurrentTab'), onPress: () => navigateTo(url) },
+      { text: t('home.openNewTab'), onPress: () => addTab(url) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
   };
 
-  const handleSitePress = (url) => {
-    navigateTo(url);
-  };
-
-  const handleSiteLongPress = (url) => {
-    Alert.alert(
-      t('home.siteOptions'),
-      url,
-      [
-        { text: t('home.openCurrentTab'), onPress: () => navigateTo(url) },
-        { text: t('home.openNewTab'), onPress: () => addTab(url) },
-        { text: t('common.cancel'), style: 'cancel' }
-      ]
-    );
-  };
-
-  const BookmarkItem = ({ bookmark }) => (
-    <TouchableOpacity
-      style={[styles.shortcutItem, { backgroundColor: colors.card }]}
-      onPress={() => navigateTo(bookmark.url)}
-      activeOpacity={0.7}
-    >
-      <Image
-        source={{ uri: getFavicon(bookmark.url) }}
-        style={styles.shortcutFavicon}
-        defaultSource={require('../assets/icon.png')}
-      />
-      <Text style={[styles.shortcutName, { color: colors.text }]} numberOfLines={1}>
-        {bookmark.title || new URL(bookmark.url).hostname}
-      </Text>
-    </TouchableOpacity>
-  );
-
-  const SiteItem = ({ site }) => (
-    <TouchableOpacity
-      style={[styles.siteItem, { backgroundColor: colors.card }]}
-      onPress={() => handleSitePress(site.url)}
-      onLongPress={() => handleSiteLongPress(site.url)}
-      activeOpacity={0.7}
-    >
-      <Image
-        source={{ uri: getFavicon(site.url) }}
-        style={styles.siteFavicon}
-        defaultSource={require('../assets/icon.png')}
-      />
-      <View style={styles.siteInfo}>
-        <Text style={[styles.siteTitle, { color: colors.text }]} numberOfLines={1}>
-          {site.title || new URL(site.url).hostname}
-        </Text>
-        <Text style={[styles.siteUrl, { color: colors.subtext }]} numberOfLines={1}>
-          {new URL(site.url).hostname}
-        </Text>
-      </View>
-      <View style={[styles.visitCount, { backgroundColor: theme.colors.surfaceAlt }]}>
-        <Text style={[styles.visitCountText, { color: colors.subtext }]}>{site.visitCount}</Text>
-      </View>
-    </TouchableOpacity>
-  );
+  const card = { backgroundColor: colors.surface, borderRadius: borderRadius.lg };
+  const hairline = <View style={[styles.hairline, { backgroundColor: colors.separator }]} />;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Quick Stats Header */}
-        <View style={[styles.statsHeader, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.quickStats}>
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: colors.accent }]}>{formatDuration(totalToday)}</Text>
-              <Text style={[styles.statLabel, { color: colors.subtext }]}>{t('home.today')}</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: colors.text }]}>{history.length}</Text>
-              <Text style={[styles.statLabel, { color: colors.subtext }]}>{t('home.visits')}</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: colors.text }]}>{bookmarks.length}</Text>
-              <Text style={[styles.statLabel, { color: colors.subtext }]}>{t('home.bookmarks')}</Text>
-            </View>
-          </View>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.groupedBackground }}
+      contentContainerStyle={[styles.content, { paddingBottom: 24 + bottomInset }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.today, card]}>
+        <View style={styles.totalRow}>
+          <Text style={[styles.total, { color: colors.text }]}>{duration(usedToday)}</Text>
+          <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>{t('home.browsedToday')}</Text>
         </View>
 
-        {/* Accountability Quote - Core Feature */}
-        <View style={[styles.quoteCard, { backgroundColor: isDarkMode ? '#1F1A1A' : '#FFF8F0', borderColor: isDarkMode ? '#3A2A1A' : '#FFE0B2' }]}>
-          <View style={styles.quoteContainer}>
-            <Ionicons name={randomQuote.icon} size={20} color={randomQuote.color} />
-            <Text style={[styles.quoteText, { color: colors.text }]}>
-              "{randomQuote.text}"
+        {timerEnabled ? (
+          <>
+            <View
+              style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(1, todayElapsedMs / limit) * 100) }}
+            >
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${Math.min(100, (todayElapsedMs / limit) * 100)}%`, backgroundColor: runningOut ? colors.warning : colors.accent },
+                ]}
+              />
+            </View>
+            <Text style={[styles.detail, { color: runningOut ? colors.warning : colors.textSecondary }]}>
+              {left > 0
+                ? t('home.leftOfLimit', { time: duration(left), limit: duration(limit) })
+                : t('home.limitUsed', { limit: duration(limit) })}
             </Text>
-          </View>
-          {totalToday > 0 && (
-            <View style={styles.quoteStats}>
-              <Text style={[styles.quoteStatsText, { color: colors.subtext }]}>
-                {t('home.spentToday', { time: formatDuration(totalToday) })}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Quick Access - Recent Bookmarks */}
-        {quickBookmarks.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('home.quickAccess')}</Text>
-            <View style={styles.shortcutsGrid}>
-              {quickBookmarks.map((bookmark) => (
-                <BookmarkItem key={bookmark.id} bookmark={bookmark} />
-              ))}
-            </View>
-          </View>
+          </>
         ) : (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('home.quickAccess')}</Text>
-            <Text style={[styles.emptyText, { color: colors.subtext }]}>
-              {t('home.quickAccessEmpty')}
-            </Text>
-          </View>
+          <>
+            <Text style={[styles.detail, { color: colors.textSecondary }]}>{t('home.noLimit')}</Text>
+            <Pressable
+              onPress={() => navigation.navigate('Settings')}
+              style={({ pressed }) => [
+                styles.setLimit,
+                { backgroundColor: colors.accent, borderRadius: borderRadius.md },
+                pressed && { opacity: animation.pressOpacity },
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.setLimitText, { color: colors.textOnPrimary }]}>{t('home.setLimit')}</Text>
+            </Pressable>
+          </>
+        )}
+        {usedYesterday >= 60000 && (
+          <Text style={[styles.detail, { color: colors.textSecondary, marginTop: 2 }]}>
+            {t('home.yesterday', { time: duration(usedYesterday) })}
+          </Text>
         )}
 
-        {/* Most Visited */}
-        {mostVisited.length > 0 && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('home.mostVisited')}</Text>
-            {mostVisited.map((site) => (
-              <SiteItem key={site.id} site={site} />
+        {topToday.length > 0 && (
+          <View style={[styles.sites, { borderTopColor: colors.separator }]}>
+            <Text style={[styles.sitesTitle, { color: colors.text }]} accessibilityRole="header">{t('home.whereTodayWent')}</Text>
+            {topToday.map(([host, ms]) => (
+              <View key={host} style={styles.siteTime} accessible>
+                <SiteIcon url={`https://${host}`} size={24} />
+                <Text style={[styles.siteTimeHost, { color: colors.text }]} numberOfLines={1}>{hostOf(`https://${host}`)}</Text>
+                <Text style={[styles.siteTimeValue, { color: colors.text }]}>{duration(ms)}</Text>
+              </View>
             ))}
           </View>
         )}
+      </View>
 
-      </ScrollView>
-    </View>
+      <Text style={[styles.quote, { color: colors.textSecondary }]}>{quotes[quoteIndex]}</Text>
+
+      <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{t('home.quickAccess')}</Text>
+      {quickBookmarks.length > 0 ? (
+        <View style={styles.shortcuts}>
+          {quickBookmarks.map((bookmark) => (
+            <Pressable
+              key={bookmark.id}
+              style={({ pressed }) => [styles.shortcut, pressed && { opacity: animation.pressOpacity }]}
+              onPress={() => navigateTo(bookmark.url)}
+              onLongPress={() => handleLongPress(bookmark.url)}
+              accessibilityRole="link"
+              accessibilityLabel={bookmark.title || hostOf(bookmark.url)}
+            >
+              <SiteIcon url={bookmark.url} size={52} />
+              <Text style={[styles.shortcutName, { color: colors.text }]} numberOfLines={1}>{hostOf(bookmark.url)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('home.quickAccessEmpty')}</Text>
+      )}
+
+      {mostVisited.length > 0 && (
+        <>
+          <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{t('home.mostVisited')}</Text>
+          <View style={[card, { overflow: 'hidden' }]}>
+            {mostVisited.map((site, index) => (
+              <React.Fragment key={site.url}>
+                {index > 0 && hairline}
+                <Pressable
+                  style={({ pressed }) => [styles.site, pressed && { opacity: animation.pressOpacity }]}
+                  onPress={() => navigateTo(site.url)}
+                  onLongPress={() => handleLongPress(site.url)}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${site.title || hostOf(site.url)}, ${t('history.visited', { count: site.visitCount })}`}
+                >
+                  <SiteIcon url={site.url} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.siteTitle, { color: colors.text }]} numberOfLines={1}>{site.title || hostOf(site.url)}</Text>
+                    <Text style={[styles.siteMeta, { color: colors.textSecondary }]} numberOfLines={1}>{hostOf(site.url)}</Text>
+                  </View>
+                  <Text style={[styles.siteMeta, { color: colors.textSecondary }]}>{`${site.visitCount}×`}</Text>
+                </Pressable>
+              </React.Fragment>
+            ))}
+          </View>
+        </>
+      )}
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 20,
-  },
-  statsHeader: {
-    paddingTop: Platform.OS === 'ios' ? 50 : StatusBar.currentHeight || 0,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  quickStats: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  statItem: {
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  statDivider: {
-    width: 1,
-    height: 30,
-  },
-  quoteCard: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    padding: 24,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  quoteContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  quoteText: {
-    fontSize: 17,
-    fontStyle: 'italic',
-    lineHeight: 26,
-    flex: 1,
-    fontWeight: '400',
-  },
-  quoteStats: {
-    marginTop: 8,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.08)',
-  },
-  quoteStatsText: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  section: {
-    paddingHorizontal: 20,
-    marginTop: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 12,
-    letterSpacing: -0.3,
-  },
-  shortcutsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -6,
-  },
-  shortcutItem: {
-    width: (SCREEN_WIDTH - 72) / 4,
-    marginHorizontal: 6,
-    marginBottom: 16,
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 16,
-  },
-  shortcutFavicon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    marginBottom: 8,
-  },
-  shortcutName: {
-    fontSize: 11,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  emptyText: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    paddingHorizontal: 20,
-  },
-  siteItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 8,
-  },
-  siteFavicon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    marginRight: 12,
-  },
-  siteInfo: {
-    flex: 1,
-  },
-  siteTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  siteUrl: {
-    fontSize: 12,
-  },
-  visitCount: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginLeft: 8,
-  },
-  visitCountText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  bottomSpacer: {
-    height: 40,
-  },
+  content: { padding: 16 },
+  today: { padding: 20 },
+  totalRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },
+  total: { fontSize: 44, lineHeight: 52, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  totalLabel: { fontSize: 17 },
+  track: { height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 12, marginBottom: 10 },
+  fill: { height: 10, borderRadius: 5 },
+  detail: { fontSize: 15, lineHeight: 21 },
+  setLimit: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 14, marginBottom: 6 },
+  setLimitText: { fontSize: 16, fontWeight: '600' },
+  sites: { marginTop: 18, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, gap: 12 },
+  sitesTitle: { fontSize: 15, fontWeight: '600' },
+  siteTime: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  siteTimeHost: { flex: 1, fontSize: 15 },
+  siteTimeValue: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  quote: { fontSize: 17, lineHeight: 25, marginTop: 24, marginBottom: 4, paddingHorizontal: 4 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', letterSpacing: -0.2, marginTop: 28, marginBottom: 12, paddingHorizontal: 4 },
+  shortcuts: { flexDirection: 'row' },
+  shortcut: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  shortcutName: { fontSize: 13, textAlign: 'center', alignSelf: 'stretch' },
+  empty: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4 },
+  hairline: { height: StyleSheet.hairlineWidth, marginLeft: 66 },
+  site: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 16, paddingVertical: 10 },
+  siteTitle: { fontSize: 16, lineHeight: 21 },
+  siteMeta: { fontSize: 13, lineHeight: 18 },
 });
 
 export default HomeScreen;

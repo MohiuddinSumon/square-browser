@@ -39,3 +39,13 @@ export const formatInputUrl = (input, engineId, safeSearch = false) => {
   if (text.includes('.') && !text.includes(' ')) return 'https://' + text;
   return buildSearchUrl(engineId, text, safeSearch);
 };
+
+/** "https://www.example.com/page" -> "example.com"; the input itself when it isn't a URL. */
+export const hostOf = (url) => {
+  const match = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(String(url || ''));
+  return match ? match[1].replace(/^[^@]*@/, '').replace(/:\d+$/, '').replace(/^www\./i, '').toLowerCase() : String(url || '');
+};
+
+/** A URL as people read it: no scheme, no "www.", no trailing slash. */
+export const readableUrl = (url) =>
+  String(url || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');

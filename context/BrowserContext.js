@@ -713,6 +713,7 @@ export const BrowserProvider = ({ children }) => {
         updatedTabs[currentIndex] = {
           ...updatedTabs[currentIndex],
           url: formattedUrl,
+          title: '',
           navRequestId: (updatedTabs[currentIndex].navRequestId || 0) + 1,
         };
         return updatedTabs;

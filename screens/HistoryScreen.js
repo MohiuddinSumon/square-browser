@@ -1,17 +1,21 @@
 /**
  * Copyright (c) 2025 SquareBrowser Contributors
  *
- * HistoryScreen - Displays browsing history grouped by date with collapsible date sections
+ * HistoryScreen — the permanent history, grouped by day. Read-only by design: there is no
+ * delete here. A SectionList draws only the rows on screen, so years of history stay smooth.
  */
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  View, Text, FlatList, Pressable, StyleSheet, SafeAreaView, TextInput, Animated,
-} from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, SectionList, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
+import SearchField from '../components/SearchField';
+import SiteIcon from '../components/SiteIcon';
+import { Chip } from '../components/SettingsList';
 import { formatLongDate, formatClock } from '../i18n';
+import { dayKey, shiftDay } from '../utils/date';
+import { readableUrl } from '../utils/url';
 
 const TIME_FILTERS = [
   { key: 'all', labelKey: 'history.filterAll' },
@@ -21,47 +25,13 @@ const TIME_FILTERS = [
 
 const HistoryScreen = ({ navigation }) => {
   const { history, navigateTo, isDarkMode, language, t } = useBrowser();
-  const theme = getTheme(isDarkMode);
-  const colors = theme.colors;
+  const { colors, borderRadius, animation } = getTheme(isDarkMode);
 
-  // Track collapsed state for each date
-  const [collapsedDates, setCollapsedDates] = useState({});
+  const [collapsed, setCollapsed] = useState({});
   const [searchQuery, setSearchQuery] = useState('');
   const [timeFilter, setTimeFilter] = useState('all');
+  const filtering = searchQuery.trim() !== '' || timeFilter !== 'all';
 
-  // Animated values per date group (chevron rotation + content fade/slide)
-  const animatedValues = useRef({});
-
-  const getAnimValue = (dateKey) => {
-    if (!animatedValues.current[dateKey]) {
-      animatedValues.current[dateKey] = new Animated.Value(1);
-    }
-    return animatedValues.current[dateKey];
-  };
-
-  // Toggle collapse state for a date, animating chevron + content smoothly
-  const toggleDateCollapse = (dateKey) => {
-    const anim = getAnimValue(dateKey);
-    const willCollapse = !collapsedDates[dateKey];
-    if (willCollapse) {
-      Animated.timing(anim, {
-        toValue: 0,
-        duration: theme.animation.normal,
-        useNativeDriver: true,
-      }).start(() => {
-        setCollapsedDates(prev => ({ ...prev, [dateKey]: true }));
-      });
-    } else {
-      setCollapsedDates(prev => ({ ...prev, [dateKey]: false }));
-      Animated.timing(anim, {
-        toValue: 1,
-        duration: theme.animation.normal,
-        useNativeDriver: true,
-      }).start();
-    }
-  };
-
-  // Filter history by search query and time window
   const filteredHistory = useMemo(() => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -73,326 +43,140 @@ const HistoryScreen = ({ navigation }) => {
       const ts = new Date(entry.timestamp);
       if (timeFilter === 'today' && ts < startOfToday) return false;
       if (timeFilter === 'week' && ts < startOfWeek) return false;
-      if (q) {
-        const title = (entry.title || '').toLowerCase();
-        const url = (entry.url || '').toLowerCase();
-        if (!title.includes(q) && !url.includes(q)) return false;
-      }
-      return true;
+      return !q || (entry.title || '').toLowerCase().includes(q) || (entry.url || '').toLowerCase().includes(q);
     });
   }, [history, searchQuery, timeFilter]);
 
-  // Group filtered history by day. The key is the ISO date so it stays the same in every
+  // Newest first, grouped by day. The key is the ISO date so it stays the same in every
   // language (collapse state is stored by key); only the label is localised.
-  const groupedHistory = useMemo(() => {
-    const groups = {};
-    [...filteredHistory].reverse().forEach((entry) => {
+  const days = useMemo(() => {
+    const today = dayKey();
+    const yesterday = dayKey(shiftDay(-1));
+    const groups = new Map();
+    for (let i = filteredHistory.length - 1; i >= 0; i--) {
+      const entry = filteredHistory[i];
       const date = new Date(entry.timestamp);
-      const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-      if (!groups[dateKey]) {
-        groups[dateKey] = { dateKey, date: formatLongDate(language, date), entries: [] };
+      const key = dayKey(date);
+      if (!groups.has(key)) {
+        const title = key === today ? t('history.filterToday')
+          : key === yesterday ? t('history.yesterday')
+            : formatLongDate(language, date);
+        groups.set(key, { key, title, entries: [] });
       }
-      groups[dateKey].entries.push(entry);
-    });
+      groups.get(key).entries.push(entry);
+    }
+    return [...groups.values()];
+  }, [filteredHistory, language, t]);
 
-    return Object.values(groups);
-  }, [filteredHistory, language]);
+  const sections = useMemo(
+    () => days.map((day) => ({ ...day, data: collapsed[day.key] ? [] : day.entries })),
+    [days, collapsed]
+  );
 
-  const formatTime = (timestamp) => formatClock(language, new Date(timestamp));
-
-  const handleHistoryItemPress = (url) => {
+  const openEntry = (url) => {
     navigation.navigate('Browser');
     navigateTo(url);
   };
 
-  const renderHistoryItem = (entry) => (
+  const renderDay = ({ section }) => (
     <Pressable
-      style={({ pressed }) => [
-        styles.historyItem,
-        pressed && { opacity: theme.animation.pressOpacity },
-      ]}
-      onPress={() => handleHistoryItemPress(entry.url)}
+      style={[styles.day, { backgroundColor: colors.groupedBackground }]}
+      onPress={() => setCollapsed((prev) => ({ ...prev, [section.key]: !prev[section.key] }))}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: !collapsed[section.key] }}
+      accessibilityLabel={`${section.title}, ${t('history.entries', { count: section.entries.length })}`}
     >
-      <View style={styles.historyItemContent}>
-        <View style={styles.historyItemHeader}>
-          <Text style={[styles.historyTitle, { color: colors.text }]} numberOfLines={1}>
-            {entry.title}
-          </Text>
-          <Text style={[styles.historyTime, { color: colors.textTertiary }]}>{formatTime(entry.timestamp)}</Text>
-        </View>
-        <Text style={[styles.historyUrl, { color: colors.textSecondary }]} numberOfLines={1}>
-          {entry.url}
-        </Text>
-        {entry.visitCount > 1 && (
-          <Text style={[styles.visitCount, { color: colors.textTertiary }]}>
-            {t('history.visited', { count: entry.visitCount })}
-          </Text>
-        )}
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+      <Text style={[styles.dayTitle, { color: colors.text }]}>{section.title}</Text>
+      <Text style={[styles.dayCount, { color: colors.textSecondary }]}>{section.entries.length}</Text>
+      <Ionicons name={collapsed[section.key] ? 'chevron-forward' : 'chevron-down'} size={18} color={colors.textTertiary} />
     </Pressable>
   );
 
-  const renderGroup = ({ item }) => {
-    const isCollapsed = collapsedDates[item.dateKey];
-    const anim = getAnimValue(item.dateKey);
-    const chevronRotate = anim.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] });
-    const contentStyle = {
-      opacity: anim,
-      transform: [
-        { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) },
-      ],
-    };
-
+  const renderEntry = ({ item, index, section }) => {
+    const first = index === 0;
+    const last = index === section.data.length - 1;
+    const r = borderRadius.md;
     return (
-      <View style={[styles.card, { backgroundColor: colors.surface }, theme.shadows.sm]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.sectionHeader,
-            pressed && { opacity: theme.animation.pressOpacity },
-          ]}
-          onPress={() => toggleDateCollapse(item.dateKey)}
-        >
-          <View style={styles.sectionHeaderLeft}>
-            <Text style={[styles.sectionHeaderText, { color: colors.textSecondary }]}>{item.date}</Text>
-            <Text style={[styles.entryCount, { color: colors.textTertiary }]}>
-              ({t('history.entries', { count: item.entries.length })})
-            </Text>
+      <Pressable
+        style={({ pressed }) => [
+          styles.entry,
+          {
+            backgroundColor: colors.surface,
+            borderTopLeftRadius: first ? r : 0,
+            borderTopRightRadius: first ? r : 0,
+            borderBottomLeftRadius: last ? r : 0,
+            borderBottomRightRadius: last ? r : 0,
+          },
+          pressed && { opacity: animation.pressOpacity },
+        ]}
+        onPress={() => openEntry(item.url)}
+        accessibilityRole="link"
+      >
+        <SiteIcon url={item.url} size={32} />
+        <View style={[styles.entryBody, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.entryTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+            <Text style={[styles.entryUrl, { color: colors.textSecondary }]} numberOfLines={1}>{readableUrl(item.url)}</Text>
+            {item.visitCount > 1 && (
+              <Text style={[styles.entryMeta, { color: colors.textTertiary }]}>{t('history.visited', { count: item.visitCount })}</Text>
+            )}
           </View>
-          <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
-            <Ionicons name="chevron-down" size={20} color={colors.textTertiary} />
-          </Animated.View>
-        </Pressable>
-        {!isCollapsed && (
-          <Animated.View style={contentStyle}>
-            {item.entries.map((entry, index) => (
-              <View key={entry.id || `${item.dateKey}-${index}`}>
-                {index > 0 && <View style={[styles.itemSeparator, { backgroundColor: colors.separator }]} />}
-                {renderHistoryItem(entry)}
-              </View>
-            ))}
-          </Animated.View>
-        )}
-      </View>
+          <Text style={[styles.entryMeta, { color: colors.textTertiary }]}>{formatClock(language, new Date(item.timestamp))}</Text>
+        </View>
+      </Pressable>
     );
   };
 
-  const renderSearchBar = () => (
-    <View style={[styles.searchBar, { backgroundColor: colors.surfaceAlt }]}>
-      <Ionicons name="search" size={18} color={colors.textTertiary} />
-      <TextInput
-        style={[styles.searchInput, { color: colors.text }]}
-        placeholder={t('history.search')}
-        placeholderTextColor={colors.textTertiary}
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        autoCorrect={false}
-        autoCapitalize="none"
-      />
-      {searchQuery.length > 0 && (
-        <Pressable onPress={() => setSearchQuery('')} hitSlop={8} style={styles.searchClear}>
-          <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
-        </Pressable>
-      )}
-    </View>
-  );
-
-  const renderFilterPills = () => (
-    <View style={styles.filterRow}>
-      {TIME_FILTERS.map((f) => {
-        const active = timeFilter === f.key;
-        return (
-          <Pressable
-            key={f.key}
-            style={({ pressed }) => [
-              styles.filterPill,
-              { backgroundColor: active ? colors.accent : colors.surfaceAlt },
-              pressed && { opacity: theme.animation.pressOpacity },
-            ]}
-            onPress={() => setTimeFilter(f.key)}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                { color: active ? colors.textOnPrimary : colors.textSecondary },
-              ]}
-            >
-              {t(f.labelKey)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.groupedBackground }]}>
-      <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
-        <ScreenHeader
-          title={t('history.title')}
-          subtitle={t('history.entries', { count: filteredHistory.length })}
-          onBack={() => navigation.goBack()}
-        />
-        <View style={[styles.searchContainer, { borderBottomColor: colors.separator }]}>
-          {renderSearchBar()}
-          {renderFilterPills()}
+    <View style={{ flex: 1, backgroundColor: colors.groupedBackground }}>
+      <ScreenHeader
+        title={t('history.title')}
+        subtitle={t('history.entries', { count: filteredHistory.length })}
+        onBack={() => navigation.goBack()}
+      />
+      <View style={styles.tools}>
+        <SearchField value={searchQuery} onChangeText={setSearchQuery} placeholder={t('history.search')} />
+        <View style={styles.filters}>
+          {TIME_FILTERS.map((f) => (
+            <Chip key={f.key} role="radio" label={t(f.labelKey)} selected={timeFilter === f.key} onPress={() => setTimeFilter(f.key)} />
+          ))}
         </View>
-        <FlatList
-          data={groupedHistory}
-          keyExtractor={(item) => item.dateKey}
-          renderItem={renderGroup}
-          ListEmptyComponent={() => (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="time-outline" size={64} color={colors.textTertiary} />
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {searchQuery || timeFilter !== 'all' ? t('history.noMatch') : t('history.empty')}
-              </Text>
-              <Text style={[styles.emptySubtext, { color: colors.textTertiary }]}>
-                {searchQuery || timeFilter !== 'all'
-                  ? t('history.noMatchHint')
-                  : t('history.emptyHint')}
-              </Text>
-            </View>
-          )}
-          contentContainerStyle={styles.listContent}
-          extraData={collapsedDates} // Re-render when collapse state changes
-        />
       </View>
-    </SafeAreaView>
+      <SectionList
+        sections={sections}
+        keyExtractor={(item, index) => item.id || `${item.timestamp}-${index}`}
+        renderSectionHeader={renderDay}
+        renderItem={renderEntry}
+        stickySectionHeadersEnabled
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={14}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={(
+          <View style={styles.empty}>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>{t(filtering ? 'history.noMatch' : 'history.empty')}</Text>
+            <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>{t(filtering ? 'history.noMatchHint' : 'history.emptyHint')}</Text>
+          </View>
+        )}
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-  },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 40,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 17,
-    marginLeft: 8,
-    padding: 0,
-  },
-  searchClear: {
-    padding: 4,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    marginTop: 12,
-    gap: 8,
-  },
-  filterPill: {
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    minHeight: getTheme(false).touchTarget.min, // touch target size is the same in both modes
-    justifyContent: 'center',
-  },
-  filterPillText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  listContent: {
-    padding: 16,
-    paddingBottom: 32,
-    flexGrow: 1,
-  },
-  card: {
-    borderRadius: 10,
-    marginBottom: 20,
-    overflow: 'hidden',
-  },
-  sectionHeader: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sectionHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sectionHeaderText: {
-    fontSize: 15,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-  },
-  entryCount: {
-    fontSize: 13,
-  },
-  itemSeparator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 16,
-  },
-  historyItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    minHeight: 44,
-  },
-  historyItemContent: {
-    flex: 1,
-    marginRight: 12,
-  },
-  historyItemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  historyTitle: {
-    fontSize: 17,
-    fontWeight: '500',
-    flex: 1,
-    marginRight: 8,
-  },
-  historyTime: {
-    fontSize: 12,
-  },
-  historyUrl: {
-    fontSize: 15,
-    marginBottom: 4,
-  },
-  visitCount: {
-    fontSize: 12,
-    fontStyle: 'italic',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-    paddingTop: 80,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '500',
-    marginTop: 16,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    marginTop: 8,
-    textAlign: 'center',
-  },
+  tools: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 10 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  list: { paddingHorizontal: 16, paddingBottom: 32, flexGrow: 1 },
+  day: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingTop: 10, paddingHorizontal: 4 },
+  dayTitle: { flex: 1, fontSize: 17, fontWeight: '600' },
+  dayCount: { fontSize: 14, fontVariant: ['tabular-nums'] },
+  entry: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, gap: 12 },
+  entryBody: { flex: 1, flexDirection: 'row', gap: 12, paddingVertical: 11, paddingRight: 14, minHeight: 60 },
+  entryTitle: { fontSize: 16, lineHeight: 21 },
+  entryUrl: { fontSize: 13, lineHeight: 18 },
+  entryMeta: { fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  emptyTitle: { fontSize: 18, fontWeight: '600' },
+  emptyHint: { fontSize: 15, lineHeight: 21, marginTop: 6, textAlign: 'center' },
 });
 
 export default HistoryScreen;

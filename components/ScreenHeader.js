@@ -37,7 +37,7 @@ const ScreenHeader = ({ title, subtitle, onBack }) => {
         accessibilityRole="button"
         accessibilityLabel={t('common.back')}
       >
-        <Ionicons name="arrow-back" size={24} color={colors.accent} />
+        <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
       <View style={styles.titles}>
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
