@@ -9,6 +9,7 @@
                     "web":  "expo start --web",
                     "check:i18n":  "node scripts/check-i18n.js",
                     "check:protection":  "node scripts/check-protection.js",
+                    "check:storage":  "node scripts/check-storage.js",
                     "postinstall":  "patch-package"
                 },
     "dependencies":  {

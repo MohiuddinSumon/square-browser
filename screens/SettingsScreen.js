@@ -18,6 +18,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { LANGUAGES } from '../i18n';
 import { SEARCH_ENGINES, getSearchEngine } from '../utils/url';
 import { useProtectedChange } from '../components/ProtectionGate';
+import { dayKey } from '../utils/date';
 import { historyToCsv, historyToHtml, bookmarksToHtml, parseBookmarks } from '../utils/exportData';
 import { saveTextToDownloads, isDownloadSaveAvailable } from '../modules/square-downloads';
 import { isNativeWebViewAvailable } from '../modules/square-webview';
@@ -133,7 +134,7 @@ const SettingsScreen = ({ navigation }) => {
     }
   };
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = dayKey();
   const exportHistoryCsv = () =>
     exportFile(`squarebrowser-history-${today}.csv`, 'text/csv', historyToCsv(history));
   const exportHistoryHtml = () =>

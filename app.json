@@ -47,6 +47,7 @@
                                  "./plugins/withAndroidSdkPath",
                                  "./plugins/withR8Optimization",
                                  "./plugins/withGradleMemory",
+                                 "./plugins/withStorageSize",
                                  [
                                      "expo-build-properties",
                                      {

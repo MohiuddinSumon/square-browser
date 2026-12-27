@@ -5,6 +5,7 @@
  * bookmark export and import (the Netscape HTML format every browser reads and writes), and
  * the weekly summary sent to an accountability partner. Pure, so it can be checked with Node.
  */
+import { dayKey, shiftDay } from './date.js';
 import { formatDuration } from '../i18n/index.js';
 
 const csvCell = (value) => {
@@ -101,8 +102,7 @@ export const parseBookmarks = (text) => {
 export const lastSevenDays = (today = new Date()) => {
   const days = [];
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(today.getTime() - i * 86400000);
-    days.push(d.toISOString().split('T')[0]);
+    days.push(dayKey(shiftDay(-i, today)));
   }
   return days;
 };
