@@ -4,9 +4,10 @@
  * BookmarksScreen — saved pages: open, search, remove.
  */
 import React, { useState, useMemo } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, Alert } from 'react-native';
+import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
+import { showDialog } from '../components/AppDialog';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchField from '../components/SearchField';
@@ -31,7 +32,7 @@ const BookmarksScreen = ({ navigation }) => {
   };
 
   const confirmRemove = (bookmark) => {
-    Alert.alert(t('bookmarks.removeTitle'), t('bookmarks.removeMessage', { title: bookmark.title }), [
+    showDialog(t('bookmarks.removeTitle'), t('bookmarks.removeMessage', { title: bookmark.title }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.remove'), style: 'destructive', onPress: () => toggleBookmark(bookmark.url, bookmark.title) },
     ]);

@@ -5,10 +5,11 @@
  * and how much is left. Bookmarks and most-visited sites follow.
  */
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useBrowser } from '../context/BrowserContext';
-import { getTheme } from '../theme';
+import { showDialog } from './AppDialog';
+import { getTheme, DISPLAY_FONT } from '../theme';
 import { formatDuration as formatDurationWith } from '../i18n';
 import { hostOf } from '../utils/url';
 import SiteIcon from './SiteIcon';
@@ -51,7 +52,7 @@ const HomeScreen = ({ bottomInset = 0 }) => {
   }, [history]);
 
   const handleLongPress = (url) => {
-    Alert.alert(t('home.siteOptions'), url, [
+    showDialog(t('home.siteOptions'), url, [
       { text: t('home.openCurrentTab'), onPress: () => navigateTo(url) },
       { text: t('home.openNewTab'), onPress: () => addTab(url) },
       { text: t('common.cancel'), style: 'cancel' },
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   siteTimeValue: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   quoteCard: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 22 },
   // The one serif on the screen, so the quote reads as someone speaking and not as a label.
-  quote: { fontFamily: Platform.select({ ios: 'Georgia', web: 'Georgia, serif', default: 'serif' }), fontSize: 23, lineHeight: 32 },
+  quote: { fontFamily: DISPLAY_FONT, fontSize: 23, lineHeight: 32 },
   sectionTitle: { fontSize: 18, fontWeight: '600', letterSpacing: -0.2, marginTop: 28, marginBottom: 12, paddingHorizontal: 4 },
   shortcuts: { flexDirection: 'row' },
   shortcut: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 4 },

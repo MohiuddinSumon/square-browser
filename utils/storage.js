@@ -273,10 +273,10 @@ export const loadTimerSettings = async () => {
     if (json) {
       return JSON.parse(json);
     }
-    return { enabled: false, dailyLimitMs: 3600000, strictMode: false };
+    return { enabled: false, dailyLimitMs: 3600000, strictMode: true };
   } catch (error) {
     console.error('Error loading timer settings:', error);
-    return { enabled: false, dailyLimitMs: 3600000, strictMode: false };
+    return { enabled: false, dailyLimitMs: 3600000, strictMode: true };
   }
 };
 

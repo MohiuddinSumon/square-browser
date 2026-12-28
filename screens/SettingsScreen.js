@@ -5,10 +5,11 @@
  * cards come from components/SettingsList.js.
  */
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Modal, Alert, Linking, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Modal, Linking, Share } from 'react-native';
 import { File } from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
+import { showDialog } from '../components/AppDialog';
 import Constants from 'expo-constants';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
@@ -112,14 +113,14 @@ const SettingsScreen = ({ navigation }) => {
   // Exports are written to the Downloads folder (Android).
   const exportFile = async (fileName, mimeType, text) => {
     if (!isDownloadSaveAvailable) {
-      Alert.alert(t('data.title'), t('data.notAvailable'));
+      showDialog(t('data.title'), t('data.notAvailable'));
       return;
     }
     try {
       const saved = await saveTextToDownloads(fileName, mimeType, text);
-      Alert.alert(t('data.title'), t('data.exported', { name: saved }));
+      showDialog(t('data.title'), t('data.exported', { name: saved }));
     } catch (e) {
-      Alert.alert(t('data.title'), t('data.exportFailed'));
+      showDialog(t('data.title'), t('data.exportFailed'));
     }
   };
 
@@ -136,9 +137,9 @@ const SettingsScreen = ({ navigation }) => {
       const picked = await File.pickFileAsync({ mimeTypes: ['text/html', 'application/json', 'text/plain'] });
       if (!picked || picked.canceled || !picked.result) return;
       const count = await importBookmarks(parseBookmarks(await picked.result.text()));
-      Alert.alert(t('data.title'), count > 0 ? t('data.imported', { count }) : t('data.importNone'));
+      showDialog(t('data.title'), count > 0 ? t('data.imported', { count }) : t('data.importNone'));
     } catch (e) {
-      Alert.alert(t('data.title'), t('data.importFailed'));
+      showDialog(t('data.title'), t('data.importFailed'));
     }
   };
 

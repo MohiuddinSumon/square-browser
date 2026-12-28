@@ -91,7 +91,11 @@ export const formatMinutes = (minutes) =>
 //   allowed: sites the user reported as wrongly caught by the adult filter
 // ---------------------------------------------------------------------------------------
 
-export const DEFAULT_BLOCKING = { sites: [], adult: false, safeSearch: false, allowed: [] };
+// On for everyone who hasn't chosen otherwise.
+export const DEFAULT_BLOCKING = { sites: [], adult: true, safeSearch: true, allowed: [] };
+// Until the saved choice has loaded: a link opened at startup must not be refused by a filter
+// the user turned off. The check over all tabs runs again once it is known.
+export const BLOCKING_NOT_LOADED = { ...DEFAULT_BLOCKING, adult: false, safeSearch: false };
 
 /** "https://www.Example.com/page" -> "example.com"; null when it is not a domain. */
 export const normalizeDomain = (input) => {

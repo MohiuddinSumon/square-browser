@@ -173,12 +173,31 @@ const touchTarget = {
   minRow: 48,
 };
 
+// Popups and warnings use the website's palette (landing/assets/site.css): cream and forest,
+// green for the safe choice, red for the risky one.
+const dialogs = {
+  light: {
+    page: '#F0E8DA', card: '#FAF6EE', line: '#CDC3B1', text: '#181F16', textSoft: '#4A5746',
+    go: '#2D5A3D', onGo: '#FAF6EE', goSoft: '#DCE8DA', onGoSoft: '#1F4A2E',
+    danger: '#B3261E', onDanger: '#FFFFFF', dangerSoft: '#F7DDD6', onDangerSoft: '#8F1D16',
+  },
+  dark: {
+    page: '#0E1B12', card: '#1B2D20', line: '#31463A', text: '#E8EFE3', textSoft: '#A9B9A8',
+    go: '#8FD0A0', onGo: '#0E1B12', goSoft: '#2A4532', onGoSoft: '#C9E8CF',
+    danger: '#FF9A8C', onDanger: '#3A0B07', dangerSoft: '#4A2420', onDangerSoft: '#FFB9AE',
+  },
+};
+
+// The serif of quotes and dialog headings (Android's built-in one).
+export const DISPLAY_FONT = 'serif';
+
 export const getTheme = (isDarkMode) => {
   const mode = isDarkMode ? 'dark' : 'light';
   return {
     mode,
     isDarkMode,
     colors: palettes[mode],
+    dialog: dialogs[mode],
     spacing,
     borderRadius,
     typography,

@@ -9,9 +9,10 @@
  * utils/protection.js.
  */
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Modal, TextInput, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
+import { showDialog } from '../components/AppDialog';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import { Section, Row, Chip, ThemedSwitch } from '../components/SettingsList';
@@ -81,7 +82,7 @@ const AccountabilityScreen = ({ navigation }) => {
   const saveSchedules = async (next) => {
     const error = validateSchedules(next);
     if (error) {
-      Alert.alert(t('schedules.title'), t(error));
+      showDialog(t('schedules.title'), t(error));
       return false;
     }
     await requestChange('schedules', next);
@@ -90,7 +91,7 @@ const AccountabilityScreen = ({ navigation }) => {
 
   const startNewSchedule = () => {
     if (schedules.length >= MAX_SCHEDULES) {
-      Alert.alert(t('schedules.title'), t('schedules.errorTooMany'));
+      showDialog(t('schedules.title'), t('schedules.errorTooMany'));
       return;
     }
     setEditing({ id: null, enabled: true, start: 23 * 60, end: 6 * 60, days: [...ALL_DAYS] });
@@ -125,7 +126,7 @@ const AccountabilityScreen = ({ navigation }) => {
   const addSite = () => {
     const domain = normalizeDomain(siteInput);
     if (!domain) {
-      Alert.alert(t('blocking.sites'), t('blocking.invalidDomain'));
+      showDialog(t('blocking.sites'), t('blocking.invalidDomain'));
       return;
     }
     setSiteInput('');

@@ -5,13 +5,14 @@
  * Handles tab management, WebView rendering, and navigation
  */
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, Modal, Text, TouchableOpacity, FlatList, BackHandler, Alert, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, Pressable, ToastAndroid } from 'react-native';
+import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, Modal, Text, TouchableOpacity, FlatList, BackHandler, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, Pressable, ToastAndroid } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
+import { showDialog, DialogFrame, DialogButton } from '../components/AppDialog';
 import AddressBar from '../components/AddressBar';
 import SiteIcon from '../components/SiteIcon';
 import HomeScreen from '../components/HomeScreen';
@@ -327,7 +328,7 @@ const promptOpenInApp = (t, { label, openUrl, packageName, fallbackUrl }, { onSt
       } else if (packageName) {
         Linking.openURL(`market://details?id=${packageName}`).catch(() => {});
       } else {
-        Alert.alert(t('browser.externalNoAppTitle'), t('browser.externalNoAppMessage'));
+        showDialog(t('browser.externalNoAppTitle'), t('browser.externalNoAppMessage'));
       }
     });
   };
@@ -338,7 +339,7 @@ const promptOpenInApp = (t, { label, openUrl, packageName, fallbackUrl }, { onSt
   if (onStayInBrowser) {
     buttons.splice(1, 0, { text: t('browser.externalStay'), onPress: () => { done(); onStayInBrowser(); } });
   }
-  Alert.alert(t('browser.externalTitle'), t('browser.externalMessage', { label }), buttons, { onDismiss: done });
+  showDialog(t('browser.externalTitle'), t('browser.externalMessage', { label }), buttons, { icon: 'open-outline', onDismiss: done });
 };
 
 /** Returns true if the hostname belongs to a known ad/tracking domain */
@@ -1263,14 +1264,17 @@ const BrowserScreen = ({ navigation }) => {
     const adult = reason === 'adult';
     const allow = {
       text: t('blocking.warnFalseAlarm'),
+      style: 'risk',
       onPress: async () => {
         if (await allowSite(site) === 'applied') navigateTo(url);
       },
     };
-    Alert.alert(
+    showDialog(
       t('blocking.blockedTitle'),
       t(adult ? 'blocking.blockedAdult' : 'blocking.blockedSite', { site }),
-      [...(adult ? [allow] : []), { text: t('common.ok') }],
+      [{ text: t('common.ok') }, ...(adult ? [allow] : [])],
+      // One blocked page can be reported twice: by the refused link and by the tab check.
+      { icon: 'shield-checkmark-outline', key: `blocked:${site}` },
     );
     setBlockedNotice(null);
   }, [blockedNotice, setBlockedNotice, t, allowSite, navigateTo]);
@@ -1407,10 +1411,11 @@ const BrowserScreen = ({ navigation }) => {
   // Animated value for navbar hide/show
   const navbarTranslateY = useRef(new Animated.Value(0)).current;
   const isNavbarVisible = useRef(true);
-  const lastScrollDirection = useRef(null);
+  const navbarHiddenAt = useRef(0);
 
   // Animated value for content padding
   const contentPadding = useRef(new Animated.Value(0)).current;
+  const contentPaddingBottom = useRef(new Animated.Value(0)).current;
 
   // Keyboard height tracking for bottom URL bar
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -1420,13 +1425,12 @@ const BrowserScreen = ({ navigation }) => {
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0;
   const totalTopBarHeight = URL_BAR_HEIGHT + statusBarHeight;
 
-  // Initialize content padding based on URL bar position
-  // Always include status bar height to prevent content from going under status icons
-  // Update when urlBarPosition changes (loaded from AsyncStorage)
-  useEffect(() => {
-    const initialPadding = urlBarPosition === 'top' ? totalTopBarHeight : statusBarHeight;
-    contentPadding.setValue(initialPadding);
-  }, [urlBarPosition]); // Re-run when urlBarPosition is loaded from AsyncStorage
+  // Room for the bar while it shows, on whichever side it is. (The top always keeps the status
+  // bar height.) Home adds its own room at the bottom, so its background runs under the bar.
+  const barRoom = useCallback((visible) => ({
+    top: urlBarPosition === 'top' && visible ? totalTopBarHeight : statusBarHeight,
+    bottom: urlBarPosition === 'bottom' && visible && currentUrl !== 'about:blank' ? URL_BAR_HEIGHT : 0,
+  }), [urlBarPosition, totalTopBarHeight, statusBarHeight, currentUrl, URL_BAR_HEIGHT]);
 
   // Track keyboard height for bottom URL bar positioning
   useEffect(() => {
@@ -1485,70 +1489,40 @@ const BrowserScreen = ({ navigation }) => {
   // Handle scroll events for auto-hide navbar
   const handleScroll = useCallback((direction, scrollY) => {
     if (!autoHideNavBar) return;
+    // Only hide after scrolling down a bit (avoid hiding on small scrolls).
+    const visible = direction === 'up' ? true : scrollY > 50 ? false : isNavbarVisible.current;
+    if (visible === isNavbarVisible.current) return;
+    // Hiding the bar makes the page taller. Near its end the page then moves up by itself,
+    // which is not the user scrolling back.
+    if (visible && Date.now() - navbarHiddenAt.current < 500) return;
+    if (!visible) navbarHiddenAt.current = Date.now();
+    isNavbarVisible.current = visible;
 
-    // Hide navbar when scrolling down, show when scrolling up
-    // Only hide after scrolling down a bit (avoid hiding on small scrolls)
-    const shouldHide = direction === 'down' && scrollY > 50;
-    const shouldShow = direction === 'up';
+    const room = barRoom(visible);
+    const hidden = urlBarPosition === 'bottom' ? 100 : -100;
+    const move = (value, toValue, useNativeDriver) =>
+      Animated.timing(value, { toValue, duration: animation.normal, useNativeDriver });
+    Animated.parallel([
+      move(navbarTranslateY, visible ? 0 : hidden, true),
+      move(contentPadding, room.top, false),
+      move(contentPaddingBottom, room.bottom, false),
+    ]).start();
+  }, [autoHideNavBar, navbarTranslateY, urlBarPosition, contentPadding, contentPaddingBottom, barRoom, animation]);
 
-    // For top bar: hide by sliding up (negative Y), show at 0
-    // For bottom bar: hide by sliding down (positive Y), show at 0
-    const hideValue = urlBarPosition === 'bottom' ? 100 : -100;
-
-    // Calculate target padding based on URL bar position and visibility
-    // When URL bar is at bottom, padding stays at status bar height (doesn't change)
-    // When URL bar is at top, padding changes based on visibility
-    let targetPadding;
-    if (urlBarPosition === 'bottom') {
-      targetPadding = statusBarHeight; // Always maintain status bar padding for bottom position
-    } else {
-      targetPadding = isNavbarVisible.current === false || shouldHide ? statusBarHeight : totalTopBarHeight;
-    }
-
-    if (shouldHide && isNavbarVisible.current) {
-      isNavbarVisible.current = false;
-      Animated.parallel([
-        Animated.timing(navbarTranslateY, {
-          toValue: hideValue,
-          duration: animation.normal,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentPadding, {
-          toValue: urlBarPosition === 'top' ? statusBarHeight : statusBarHeight,
-          duration: animation.normal,
-          useNativeDriver: false,
-        }),
-      ]).start();
-    } else if (shouldShow && !isNavbarVisible.current) {
-      isNavbarVisible.current = true;
-      Animated.parallel([
-        Animated.timing(navbarTranslateY, {
-          toValue: 0,
-          duration: animation.normal,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentPadding, {
-          toValue: urlBarPosition === 'top' ? totalTopBarHeight : statusBarHeight,
-          duration: animation.normal,
-          useNativeDriver: false,
-        }),
-      ]).start();
-    }
-
-    lastScrollDirection.current = direction;
-  }, [autoHideNavBar, navbarTranslateY, urlBarPosition, contentPadding, totalTopBarHeight, statusBarHeight, animation]);
-
-  // Reset navbar visibility and CF banner when URL changes
+  // The challenge banner belongs to the page that was showing.
   useEffect(() => {
-    // Clear CF challenge banner whenever the active URL changes — the new page may not be CF
     setIsCloudflareChallenge(false);
-    if (autoHideNavBar) {
-      isNavbarVisible.current = true;
-      navbarTranslateY.setValue(0);
-      contentPadding.setValue(urlBarPosition === 'top' ? totalTopBarHeight : statusBarHeight);
-    }
-  }, [currentUrl, autoHideNavBar, navbarTranslateY, contentPadding, urlBarPosition, totalTopBarHeight, statusBarHeight]);
+  }, [currentUrl]);
 
+  // Show the bar again on another page or tab, and when its settings change or finish loading.
+  const activeTabId = tabs[activeTabIndex]?.id;
+  useEffect(() => {
+    const room = barRoom(true);
+    isNavbarVisible.current = true;
+    navbarTranslateY.setValue(0);
+    contentPadding.setValue(room.top);
+    contentPaddingBottom.setValue(room.bottom);
+  }, [activeTabId, autoHideNavBar, barRoom, navbarTranslateY, contentPadding, contentPaddingBottom]);
 
   // Pause/resume timer when navigating away from the browser screen
   useEffect(() => {
@@ -1669,9 +1643,7 @@ const BrowserScreen = ({ navigation }) => {
           style={{
             flex: 1,
             paddingTop: contentPadding,
-            // A fixed bottom bar used to cover the last lines of every page. With auto-hide on
-            // it slides away instead, so pages keep the full height.
-            paddingBottom: urlBarPosition === 'bottom' && !autoHideNavBar && currentUrl !== 'about:blank' ? URL_BAR_HEIGHT : 0,
+            paddingBottom: contentPaddingBottom,
           }}
         >
           {tabs.map((tab, index) => {
@@ -1772,7 +1744,6 @@ const BrowserScreen = ({ navigation }) => {
         visible={showSoftOverlay}
         onExtend={extendTimer}
         extensionMs={extensionMs}
-        theme={theme}
       />
 
       <LinkContextMenu
@@ -1807,56 +1778,24 @@ const BrowserScreen = ({ navigation }) => {
 };
 
 const ExitModal = ({ visible, onClose, onConfirm, theme, dontAskAgain, setDontAskAgain }) => {
-  const { colors, borderRadius, animation } = theme;
+  const { dialog, animation } = theme;
   const { t } = useBrowser();
   return (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { justifyContent: 'center', backgroundColor: colors.scrim }]}>
-        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
-          <Text style={[styles.confirmTitle, { color: colors.text }]}>{t('browser.exitTitle')}</Text>
-          <Text style={[styles.confirmText, { color: colors.textSecondary }]}>
-            {t('browser.exitMessage')}
-          </Text>
-
-          <Pressable
-            style={({ pressed }) => [styles.checkboxContainer, pressed && { opacity: animation.pressOpacity }]}
-            onPress={() => setDontAskAgain(!dontAskAgain)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: dontAskAgain }}
-          >
-            <View style={[styles.checkbox, { borderColor: colors.accent }, dontAskAgain && { backgroundColor: colors.accent }]}>
-              {dontAskAgain && <Ionicons name="checkmark" size={16} color={colors.textOnPrimary} />}
-            </View>
-            <Text style={[styles.checkboxLabel, { color: colors.textSecondary }]}>{t('browser.dontAskAgain')}</Text>
-          </Pressable>
-
-          <View style={styles.confirmButtons}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.confirmButton,
-                styles.cancelButton,
-                { backgroundColor: colors.surfaceAlt },
-                pressed && { transform: [{ scale: animation.pressScale }] },
-              ]}
-              onPress={onClose}
-            >
-              <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t('common.cancel')}</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [
-                styles.confirmButton,
-                styles.exitButton,
-                { backgroundColor: colors.accent },
-                pressed && { transform: [{ scale: animation.pressScale }] },
-              ]}
-              onPress={onConfirm}
-            >
-              <Text style={[styles.exitButtonText, { color: colors.textOnPrimary }]}>{t('common.exit')}</Text>
-            </Pressable>
-          </View>
+    <DialogFrame visible={visible} onClose={onClose} icon="exit-outline" title={t('browser.exitTitle')} message={t('browser.exitMessage')}>
+      <Pressable
+        style={({ pressed }) => [styles.checkboxContainer, pressed && { opacity: animation.pressOpacity }]}
+        onPress={() => setDontAskAgain(!dontAskAgain)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: dontAskAgain }}
+      >
+        <View style={[styles.checkbox, { borderColor: dialog.go }, dontAskAgain && { backgroundColor: dialog.go }]}>
+          {dontAskAgain && <Ionicons name="checkmark" size={16} color={dialog.onGo} />}
         </View>
-      </View>
-    </Modal>
+        <Text style={[styles.checkboxLabel, { color: dialog.textSoft }]}>{t('browser.dontAskAgain')}</Text>
+      </Pressable>
+      <DialogButton label={t('common.exit')} onPress={onConfirm} tone="danger" />
+      <DialogButton label={t('common.cancel')} onPress={onClose} tone="goSoft" />
+    </DialogFrame>
   );
 };
 
@@ -1893,7 +1832,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
 
   const handleCloseAll = () => {
     if (processingIndex !== null) return;
-    Alert.alert(t('browser.closeAllTitle'), t('browser.closeAllMessage'), [
+    showDialog(t('browser.closeAllTitle'), t('browser.closeAllMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('browser.closeAll'),
@@ -2063,35 +2002,20 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
 };
 
 const MAX_EXTENSIONS = 3;
-const TimerSoftOverlay = ({ visible, onExtend, extensionMs, theme }) => {
-  const usedExtensions = Math.round((extensionMs || 0) / 600000);
-  const remaining = MAX_EXTENSIONS - usedExtensions;
-  const canExtend = remaining > 0;
-  const { colors, spacing, borderRadius } = theme;
+const TimerSoftOverlay = ({ visible, onExtend, extensionMs }) => {
+  const remaining = MAX_EXTENSIONS - Math.round((extensionMs || 0) / 600000);
   const { t } = useBrowser();
 
   return (
-    <Modal visible={visible} transparent={true} animationType="fade">
-      <View style={[styles.modalOverlay, { justifyContent: 'center', backgroundColor: colors.scrim }]}>
-        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
-          <Text style={[styles.confirmTitle, { color: colors.text }]}>{t('browser.limitReached')}</Text>
-          <Text style={[styles.confirmText, { color: colors.textSecondary, marginBottom: 0 }]}>
-            {canExtend
-              ? t('browser.limitCanExtend', { count: remaining })
-              : t('browser.limitNoExtensions')}
-          </Text>
-          {canExtend && (
-            <TouchableOpacity
-              style={[styles.extendButton, { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.md, marginTop: spacing.xl }]}
-              onPress={onExtend}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.extendButtonText, { color: colors.text }]}>{t('browser.extendButton')}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-    </Modal>
+    <DialogFrame
+      visible={visible}
+      icon="time-outline"
+      tone="danger"
+      title={t('browser.limitReached')}
+      message={remaining > 0 ? t('browser.limitCanExtend', { count: remaining }) : t('browser.limitNoExtensions')}
+    >
+      {remaining > 0 && <DialogButton label={t('browser.extendButton')} onPress={onExtend} tone="risk" />}
+    </DialogFrame>
   );
 };
 
@@ -2375,11 +2299,6 @@ const styles = StyleSheet.create({
   cfBannerClose: {
     padding: 2,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
   // The scrim behind sheets is animated separately, so this one stays clear.
   sheetOverlay: {
     flex: 1,
@@ -2490,37 +2409,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
   },
-  confirmModal: {
-    width: '85%',
-    backgroundColor: '#fff',
-    padding: 24,
-    alignItems: 'center',
-    marginHorizontal: '7.5%',
-    alignSelf: 'center',
-    marginTop: 'auto',
-    marginBottom: 'auto',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 10,
-      },
-    }),
-  },
-  confirmTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  confirmText: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
   checkboxContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2540,34 +2428,6 @@ const styles = StyleSheet.create({
   },
   checkboxLabel: {
     fontSize: 14,
-  },
-  confirmButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-  },
-  confirmButton: {
-    flex: 1,
-    height: 48,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cancelButton: {
-    backgroundColor: '#f5f5f5',
-  },
-  exitButton: {
-    backgroundColor: '#2196F3',
-  },
-  cancelButtonText: {
-    color: '#666',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  exitButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
   },
   extendButton: {
     width: '100%',
