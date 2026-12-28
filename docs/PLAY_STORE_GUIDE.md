@@ -87,13 +87,16 @@ android/app/build/outputs/bundle/release/app-release.aab
    SquareBrowser is a free browser with a daily time limit. You choose how long you want to spend online. It counts the minutes, shows where they went, and stops when they are gone.
 
    SET A DAILY LIMIT
-   Pick 30 minutes, 1 hour, or any time that suits you. The time left stays beside the address bar. When it runs out, you can ask for 10 more minutes, up to three times a day.
+   Pick 30 minutes, 1 hour, or any time that suits you. The time left shows beside the address bar.
 
    STRICT MODE
-   Turn it on and there is no extra time. The browser stays locked until midnight.
+   When your time is up, the browser stays locked until midnight. This is on when you set your first limit. Turn it off if you want to be able to ask for 10 more minutes, up to three times a day.
 
    BLOCK WEBSITES
-   Make your own list of sites to stay away from. There is also an optional filter for the biggest adult sites, and SafeSearch can stay on for Google, Bing, DuckDuckGo, Brave and Yahoo.
+   Make your own list of sites to stay away from.
+
+   ADULT SITES BLOCKED FROM THE START
+   About 950,000 adult sites are blocked using a list stored on your phone. If a page isn't on the list but its words look adult, you get a warning first. SafeSearch is on for Google, Bing, DuckDuckGo, Brave and Yahoo. No filter catches everything, and you can turn both off in Settings.
 
    SCHEDULES
    Pause browsing while you sleep, study or pray.
@@ -134,19 +137,45 @@ android/app/build/outputs/bundle/release/app-release.aab
    SquareBrowser একটি ফ্রি ব্রাউজার, যাতে দৈনিক সময়সীমা আছে। দিনে কতক্ষণ অনলাইনে থাকবেন, আপনিই ঠিক করুন। অ্যাপ সময় গোনে, কোথায় গেল দেখায়, আর সময় শেষ হলে থেমে যায়।
 
    দৈনিক সীমা
-   ৩০ মিনিট, ১ ঘণ্টা বা আপনার পছন্দমতো সময় বেছে নিন। দরকার হলে দিনে সর্বোচ্চ তিনবার ১০ মিনিট করে বাড়ানো যায়।
+   ৩০ মিনিট, ১ ঘণ্টা বা আপনার পছন্দমতো সময় বেছে নিন। 
 
    স্ট্রিক্ট মোড
-   সময় শেষ হলে রাত ১২টা পর্যন্ত ব্রাউজার বন্ধ থাকে।
+   সময় শেষ হলে রাত ১২টা পর্যন্ত ব্রাউজার বন্ধ থাকে। প্রথম সীমা ঠিক করার সময় এটি চালুই থাকে। বন্ধ করলে দিনে সর্বোচ্চ তিনবার ১০ মিনিট করে বাড়ানো যায়।
 
    ওয়েবসাইট ব্লক ও সময়সূচি
    যেসব সাইটে বারবার চলে যান, সেগুলো ব্লক করুন। ঘুম, পড়াশোনা বা নামাজের সময় ব্রাউজিং বন্ধ রাখুন।
+
+   প্রাপ্তবয়স্কদের সাইট শুরু থেকেই ব্লক
+   প্রায় সাড়ে ৯ লাখ সাইটের তালিকা আপনার ফোনেই থাকে। সার্চে SafeSearch-ও চালু থাকে। কোনো ফিল্টারই সবকিছু ধরতে পারে না। চাইলে Settings থেকে দুটোই বন্ধ করা যায়।
 
    স্থায়ী হিস্ট্রি
    অ্যাপের ভেতর থেকে হিস্ট্রি মোছা যায় না, ইনকগনিটোও নেই।
 
    সব তথ্য আপনার ফোনে
    কোনো অ্যাকাউন্ট, সার্ভার, বিজ্ঞাপন বা অ্যানালিটিক্স নেই। কোড সবার জন্য খোলা।
+   ```
+
+8. **What's new** (500 characters max per language), for the release with the 950,000-site filter:
+   ```
+   <en-US>
+   • Adult sites are now blocked by default: about 950,000, using a list on your phone
+   • A warning for pages that look adult but aren't on the list
+   • SafeSearch is on by default
+   • The address bar is now at the bottom and hides while you scroll
+   • New popups with clearer buttons
+   • Tabs open with one tap, and the app starts faster
+
+   Choices you already saved don't change. You can change all of this in Settings.
+   </en-US>
+   <bn-BD>
+   • প্রাপ্তবয়স্কদের প্রায় সাড়ে ৯ লাখ সাইট এখন শুরু থেকেই ব্লক থাকে
+   • তালিকায় নেই, কিন্তু দেখে তেমন মনে হয়, এমন পেজে সতর্কবার্তা
+   • SafeSearch শুরু থেকেই চালু
+   • ঠিকানার ঘর এখন নিচে, স্ক্রল করলে লুকিয়ে যায়
+   • নতুন চেহারার পপ-আপ, আর এক চাপেই ট্যাব খোলে
+
+   আগে যা বেছে রেখেছেন, তা বদলাবে না। সবই Settings থেকে বদলানো যায়।
+   </bn-BD>
    ```
 
 ### After publishing: find out what works
