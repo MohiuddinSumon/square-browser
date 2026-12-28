@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weekly summary you can send to an accountability partner (no servers involved).
 
 - Forward button in the bottom bar, and Share and Rate rows in Settings.
+- Popups (blocked site, leave the app, open in app, PIN, time limit and others) follow the website's design, with green for the safe choice and red for the risky one.
+- New defaults for anyone who hasn't chosen otherwise: address bar at the bottom and hidden while scrolling, Block Adult Sites and SafeSearch on, and Strict Mode preselected when a daily limit is turned on. People who already use the commitment lock keep their filters as they were.
+- Fixed the "Site Blocked" popup sometimes needing two taps to close: it was shown twice.
+- With the address bar at the bottom and auto-hide on, the bar no longer covers the end of a page.
 - Block Adult Sites now covers about 950,000 sites (bundled, works offline) and also removes adult images and frames inside other pages.
 - Pages that are on no list but look adult are covered with a warning: go back, continue anyway, or mark the site as not adult. Sites marked this way are listed under Accountability > Allowed Sites. The check runs on the phone and reads English, Bengali, Russian, Polish and German.
 - Home shows time used today, what is left of the limit and the sites that took the most time.

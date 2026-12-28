@@ -13,7 +13,7 @@ import { translate, DEFAULT_LANGUAGE, isSupportedLanguage } from '../i18n';
 import { isAdultHost } from '../modules/square-webview';
 import { formatInputUrl, DEFAULT_SEARCH_ENGINE, isSupportedSearchEngine } from '../utils/url';
 import {
-  DEFAULT_BLOCKING, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
+  DEFAULT_BLOCKING, BLOCKING_NOT_LOADED, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
   getBlockReason, enforceSafeSearch, scheduleBlockUntil, isLoosening, checkPin,
 } from '../utils/protection';
 
@@ -77,8 +77,8 @@ export const BrowserProvider = ({ children }) => {
   const systemColorScheme = useColorScheme();
   const [isDarkMode, setIsDarkMode] = useState(systemColorScheme === 'dark');
   const [exitConfirmationEnabled, setExitConfirmationEnabled] = useState(true);
-  const [urlBarPosition, setUrlBarPosition] = useState('top');
-  const [autoHideNavBar, setAutoHideNavBar] = useState(false);
+  const [urlBarPosition, setUrlBarPosition] = useState('bottom');
+  const [autoHideNavBar, setAutoHideNavBar] = useState(true);
   // Enhanced Compatibility Mode — injects bot-bypass script to help pass Cloudflare challenges
   const [enhancedCompatEnabled, setEnhancedCompatEnabled] = useState(true);
   const [backgroundPlayEnabled, setBackgroundPlayEnabled] = useState(true);
@@ -108,8 +108,8 @@ export const BrowserProvider = ({ children }) => {
   // and intervals that must not be re-created.
   const [schedules, setSchedules] = useState([]);
   const schedulesRef = React.useRef([]);
-  const [blocking, setBlocking] = useState(DEFAULT_BLOCKING);
-  const blockingRef = React.useRef(DEFAULT_BLOCKING);
+  const [blocking, setBlocking] = useState(BLOCKING_NOT_LOADED);
+  const blockingRef = React.useRef(BLOCKING_NOT_LOADED);
   const [commitment, setCommitment] = useState(DEFAULT_COMMITMENT);
   const [pendingChanges, setPendingChanges] = useState([]);
   const pendingChangesRef = React.useRef([]);
@@ -121,7 +121,7 @@ export const BrowserProvider = ({ children }) => {
   // Daily browsing timer state
   const [timerEnabled, setTimerEnabled] = useState(false);
   const [dailyLimitMs, setDailyLimitMs] = useState(3600000);
-  const [strictMode, setStrictMode] = useState(false);
+  const [strictMode, setStrictMode] = useState(true);
   const [todayElapsedMs, setTodayElapsedMs] = useState(0);
   const [limitReached, setLimitReached] = useState(false);
   // extensionMs tracks extra time granted via "Continue Anyway" taps (10 min each)
@@ -258,11 +258,15 @@ export const BrowserProvider = ({ children }) => {
       setSchedules(savedSchedules);
       setScheduleUntil(scheduleBlockUntil(savedSchedules));
 
-      const savedBlocking = { ...DEFAULT_BLOCKING, ...(await loadBlocking()) };
+      const savedCommitment = { ...DEFAULT_COMMITMENT, ...(await loadCommitment()) };
+      setCommitment(savedCommitment);
+
+      // The filters became the default later on. Someone who already locked their settings
+      // without them must not find them switched on behind their own lock.
+      const untouched = savedCommitment.mode === 'off' ? {} : { adult: false, safeSearch: false };
+      const savedBlocking = { ...DEFAULT_BLOCKING, ...((await loadBlocking()) || untouched) };
       blockingRef.current = savedBlocking;
       setBlocking(savedBlocking);
-
-      setCommitment({ ...DEFAULT_COMMITMENT, ...(await loadCommitment()) });
 
       const savedPending = await loadPendingChanges();
       pendingChangesRef.current = savedPending;
@@ -425,6 +429,9 @@ export const BrowserProvider = ({ children }) => {
       await saveBlocking(next);
     } else if (type === 'commitment') {
       setCommitment(value);
+      // Write down filters that are only on by default: a locked user without a saved choice
+      // counts as someone from before the defaults (see the loading code).
+      if (value.mode !== 'off') await saveBlocking(blockingRef.current);
       await saveCommitment(value);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

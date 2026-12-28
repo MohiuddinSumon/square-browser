@@ -6,53 +6,34 @@
  * (reason 'label') it is no guess, and there is no "continue".
  */
 import React from 'react';
-import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { DialogButton, DialogIcon } from './AppDialog';
+import { DISPLAY_FONT } from '../theme';
 
 const AdultWarning = ({ site, reason, onBack, onContinue, onFalseAlarm, theme, t }) => {
-  const { colors, borderRadius, animation } = theme;
-  const pressed = (style) => ({ pressed: down }) => [style, down && { opacity: animation.pressOpacity }];
+  const { dialog } = theme;
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.groupedBackground }]} accessibilityViewIsModal>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: dialog.page }]} accessibilityViewIsModal>
       <ScrollView contentContainerStyle={styles.content}>
-        <Ionicons name="eye-off-outline" size={40} color={colors.textSecondary} />
-        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{t('blocking.warnTitle')}</Text>
-        <Text style={[styles.message, { color: colors.textSecondary }]}>
+        <DialogIcon name="eye-off-outline" tone="danger" />
+        <Text style={[styles.title, { color: dialog.text }]} accessibilityRole="header">{t('blocking.warnTitle')}</Text>
+        <Text style={[styles.message, { color: dialog.textSoft }]}>
           {t(reason === 'label' ? 'blocking.warnLabel' : 'blocking.warnWords', { site })}
         </Text>
-        <Pressable
-          style={pressed([styles.button, { backgroundColor: colors.accent, borderRadius: borderRadius.md }])}
-          onPress={onBack}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.buttonText, { color: colors.textOnPrimary }]}>{t('blocking.warnBack')}</Text>
-        </Pressable>
-        {reason !== 'label' && (
-          <Pressable
-            style={pressed([styles.button, { backgroundColor: colors.surface, borderRadius: borderRadius.md }])}
-            onPress={onContinue}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.buttonText, { color: colors.text }]}>{t('blocking.warnContinue')}</Text>
-          </Pressable>
-        )}
-        <Pressable style={pressed(styles.link)} onPress={onFalseAlarm} accessibilityRole="button">
-          <Text style={[styles.buttonText, { color: colors.accent }]}>{t('blocking.warnFalseAlarm')}</Text>
-        </Pressable>
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('blocking.warnFalseAlarmHint')}</Text>
+        <DialogButton label={t('blocking.warnBack')} onPress={onBack} />
+        {reason !== 'label' && <DialogButton label={t('blocking.warnContinue')} onPress={onContinue} tone="risk" />}
+        <DialogButton label={t('blocking.warnFalseAlarm')} onPress={onFalseAlarm} tone="quiet" />
+        <Text style={[styles.hint, { color: dialog.textSoft }]}>{t('blocking.warnFalseAlarmHint')}</Text>
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3, marginTop: 16 },
-  message: { fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 24 },
-  button: { minHeight: 50, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, marginBottom: 10 },
-  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 10, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  title: { fontFamily: DISPLAY_FONT, fontSize: 29, lineHeight: 36, fontWeight: '700' },
+  message: { fontSize: 16, lineHeight: 23, marginBottom: 14 },
   hint: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });
 

@@ -24,7 +24,10 @@ const check = (name, text, background) => {
 };
 
 for (const dark of [false, true]) {
-  const { mode, colors: c } = getTheme(dark);
+  const { mode, colors: c, dialog: d } = getTheme(dark);
+  for (const surface of ['page', 'card']) for (const key of ['text', 'textSoft']) check(`${mode} dialog ${key} on ${surface}`, d[key], d[surface]);
+  check(`${mode} dialog go link on page`, d.onGoSoft, d.page);
+  for (const [bg, fg] of [['go', 'onGo'], ['goSoft', 'onGoSoft'], ['danger', 'onDanger'], ['dangerSoft', 'onDangerSoft']]) check(`${mode} dialog ${fg}`, d[fg], d[bg]);
   for (const key of ['text', 'textSecondary', 'textTertiary', 'accent', 'success', 'warning', 'danger']) {
     for (const surface of ['surface', 'groupedBackground', 'surfaceAlt']) check(`${mode} ${key} on ${surface}`, c[key], c[surface]);
   }

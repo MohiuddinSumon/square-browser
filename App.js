@@ -22,6 +22,7 @@ import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen';
 import TermsOfServiceScreen from './screens/TermsOfServiceScreen';
 import LandingPage from './components/LandingPage';
 import { StatusBar } from 'expo-status-bar';
+import { DialogHost } from './components/AppDialog';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getTheme } from './theme';
 
@@ -172,6 +173,7 @@ export default function App() {
         <NavigationContainer>
           <ThemedStatusBar />
           <AppNavigator />
+          <DialogHost />
         </NavigationContainer>
       </BrowserProvider>
     </SafeAreaProvider>

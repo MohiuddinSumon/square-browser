@@ -9,14 +9,15 @@
  *   ...render {gate} somewhere in the screen.
  */
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, Modal, StyleSheet, Alert } from 'react-native';
+import { Text, TextInput, StyleSheet } from 'react-native';
 import { useBrowser } from '../context/BrowserContext';
+import { showDialog, DialogFrame, DialogButton } from './AppDialog';
 import { getTheme } from '../theme';
 import { formatClock, formatLongDate } from '../i18n';
 
 export const useProtectedChange = () => {
   const { requestProtectionChange, cancelPendingChange, isDarkMode, language, t } = useBrowser();
-  const { colors, borderRadius, animation } = getTheme(isDarkMode);
+  const { dialog, borderRadius } = getTheme(isDarkMode);
   const [pinRequest, setPinRequest] = useState(null); // { type, value }
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
@@ -32,7 +33,7 @@ export const useProtectedChange = () => {
 
   const explainPending = useCallback((type, applyAt) => {
     const when = new Date(applyAt);
-    Alert.alert(
+    showDialog(
       t('commitment.pendingTitle'),
       t('commitment.pendingMessage', { date: formatLongDate(language, when), time: formatClock(language, when) }),
       [
@@ -74,86 +75,38 @@ export const useProtectedChange = () => {
     if (result.status === 'pending') explainPending(type, result.applyAt);
   };
 
-  const button = (label, onPress, primary) => (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: primary ? colors.accent : colors.surfaceAlt, borderRadius: borderRadius.sm },
-        pressed && { opacity: animation.pressOpacity },
-      ]}
-    >
-      <Text style={[styles.buttonText, { color: primary ? colors.textOnPrimary : colors.text }]}>{label}</Text>
-    </Pressable>
-  );
-
   const gate = (
-    <Modal visible={pinRequest != null} transparent animationType="fade" onRequestClose={() => finish('cancelled')}>
-      <View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
-        <View style={[styles.sheet, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
-          <Text style={[styles.title, { color: colors.text }]}>{t('commitment.pinTitle')}</Text>
-          <Text style={[styles.message, { color: colors.textSecondary }]}>{t('commitment.pinMessage')}</Text>
-          <TextInput
-            value={pin}
-            onChangeText={(text) => { setPin(text.replace(/\D/g, '').slice(0, 8)); setError(false); }}
-            keyboardType="number-pad"
-            secureTextEntry
-            autoFocus
-            maxLength={8}
-            style={[styles.input, { color: colors.text, borderColor: error ? colors.danger : colors.border, borderRadius: borderRadius.sm }]}
-            placeholder="••••"
-            placeholderTextColor={colors.textTertiary}
-            onSubmitEditing={submitPin}
-          />
-          {error && <Text style={[styles.error, { color: colors.danger }]}>{t('commitment.wrongPin')}</Text>}
-          {button(t('commitment.unlock'), submitPin, true)}
-          {button(t('commitment.waitInstead'), waitInstead, false)}
-          {button(t('common.cancel'), () => finish('cancelled'), false)}
-        </View>
-      </View>
-    </Modal>
+    <DialogFrame
+      visible={pinRequest != null}
+      onClose={() => finish('cancelled')}
+      icon="lock-closed-outline"
+      title={t('commitment.pinTitle')}
+      message={t('commitment.pinMessage')}
+    >
+      <TextInput
+        value={pin}
+        onChangeText={(text) => { setPin(text.replace(/\D/g, '').slice(0, 8)); setError(false); }}
+        keyboardType="number-pad"
+        secureTextEntry
+        autoFocus
+        maxLength={8}
+        accessibilityLabel={t('commitment.pinTitle')}
+        style={[styles.input, { color: dialog.text, borderColor: error ? dialog.danger : dialog.line, borderRadius: borderRadius.sm }]}
+        placeholder="••••"
+        placeholderTextColor={dialog.textSoft}
+        onSubmitEditing={submitPin}
+      />
+      {error && <Text style={[styles.error, { color: dialog.onDangerSoft }]}>{t('commitment.wrongPin')}</Text>}
+      <DialogButton label={t('commitment.unlock')} onPress={submitPin} />
+      <DialogButton label={t('commitment.waitInstead')} onPress={waitInstead} tone="goSoft" />
+      <DialogButton label={t('common.cancel')} onPress={() => finish('cancelled')} tone="quiet" />
+    </DialogFrame>
   );
 
   return [requestChange, gate];
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-  },
-  sheet: {
-    padding: 20,
-    gap: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  message: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    minHeight: 48,
-    fontSize: 22,
-    letterSpacing: 6,
-    textAlign: 'center',
-  },
-  error: {
-    fontSize: 13,
-  },
-  button: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  input: { borderWidth: 1, paddingHorizontal: 14, minHeight: 50, fontSize: 22, letterSpacing: 6, textAlign: 'center' },
+  error: { fontSize: 14 },
 });

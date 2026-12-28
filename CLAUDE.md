@@ -55,6 +55,7 @@ SquareBrowser/
 ├── components/               # Reusable UI components
 │   ├── AddressBar.js        # URL input with navigation controls
 │   ├── HomeScreen.js        # Home screen with quick actions
+│   ├── AppDialog.js         # All popups: showDialog(), DialogFrame, DialogButton
 │   ├── AdultWarning.js      # Cover for pages that look adult but are on no list
 │   ├── useSheet.js          # Slide/drag behaviour of the bottom sheets
 │   ├── ProtectionGate.js    # PIN / 24-hour-wait prompt for accountability changes
@@ -180,11 +181,16 @@ Normal http(s) downloads go to Android's DownloadManager (through react-native-w
 ### Accountability (schedules, block list, SafeSearch, commitment lock)
 Rules are pure functions in `utils/protection.js` (checked by `npm run check:protection`). State lives in `BrowserContext`; **every change goes through `requestProtectionChange(type, value)`** (UI: `useProtectedChange` in `components/ProtectionGate.js`). When the commitment lock is on, a change that makes limits weaker (`isLoosening`) waits 24 hours (`pendingChanges`, applied by a 15s tick) or needs the friend's PIN (salted SHA-256, `utils/sha256.js`); stricter changes always apply at once. Schedules can never leave less than 4 open hours a day or block more than 20 hours in a row, so nobody locks themselves out. Blocking is checked in three places: `navigateTo`/`addTab` (address bar, links from other apps), in-page navigation (`onShouldStartLoadWithRequest` on the classic engine; the native engine refuses links to `userBlockedHosts` in `shouldOverrideUrlLoading` and reports them as `onBlockedUrl`), and a sweep over all tabs (restored tabs, back/forward, pushState, sites added while open). SafeSearch rewrites search URLs (with a loop guard for sites that drop the parameter). YouTube Restricted Mode is not covered (it can't be set by URL).
 
-**Adult filter** (`blocking.adult`, off by default), two layers, both on the phone:
+**Defaults**: `DEFAULT_BLOCKING` has the adult filter and SafeSearch on, and Strict Mode is preselected for a new daily limit. Until the saved choice loads, `BLOCKING_NOT_LOADED` applies. A user with the commitment lock on but no saved blocking choice is from before these defaults and keeps both filters off; turning the lock on therefore saves the current blocking settings.
+
+**Adult filter** (`blocking.adult`, on by default), two layers, both on the phone:
 - *List*: `modules/square-webview/android/src/main/assets/adultlist.bin`, about 950k domains as 40-bit fingerprints (3 MB, format in `scripts/build-adultlist.js`; `scripts/adultlist/hash.js` and `HostFingerprints.kt` must stay identical). Rebuild with `node scripts/build-adultlist.js` before a release. The source also holds ordinary sites, so popular entries are kept only when a second list has them or the name is explicit; fix mistakes in `scripts/adultlist/never-block.txt` / `extra-domains.txt`. JS asks through `isAdultHost`, the native engine uses it for links and for what pages embed. `utils/adultDomains.js` is only the fallback.
 - *Page guess*: `screens/adultCheckScript.js` posts the title and first 6000 characters, `utils/adultText.js` scores them, and `AdultWarning` covers the page. It is a guess, so "Continue Anyway" always works (until the app closes, even with the commitment lock on). "Not an Adult Site" adds to `blocking.allowed`, which weakens the filter and so goes through the lock. Pages with an adult rating tag get no "continue". Search engines are skipped.
 
 Run `npm run check:adult` after touching any of it. Never claim it blocks everything.
+
+### Popups
+Never use `Alert.alert`: call `showDialog(title, message, buttons, { icon, tone, key })` from `components/AppDialog.js` (iOS falls back to the system alert), or `DialogFrame` + `DialogButton` for custom content. Colors are `getTheme().dialog`, the website's palette: green for the safe choice, `risk`/`destructive` red. Android stacks system alerts, so an event reported twice needed two taps to close; give such a dialog a `key`.
 
 ### Bottom sheets
 Use `components/useSheet.js` and spread `SHEET_PRESS` on every `Pressable` inside a sheet. During native-driver animations React Native measures buttons at their starting place and drops taps that move slightly; the old spring took 1.1s to settle, so tabs needed two taps.
