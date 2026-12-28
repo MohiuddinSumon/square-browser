@@ -15,6 +15,7 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -24,6 +25,7 @@ import androidx.webkit.WebViewFeature
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import java.io.ByteArrayInputStream
 
 /**
  * One browser tab: an ExpoView holding a [BrowserWebView].
@@ -68,6 +70,10 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
   var blockedHosts: Set<String> = emptySet()
   /** The user's block list (and adult filter): links there are refused and reported to JS. */
   var userBlockedHosts: Set<String> = emptySet()
+  /** "Block Adult Sites": also refuse the bundled list, for pages and for what pages embed. */
+  @Volatile var blockAdult: Boolean = false
+  /** Sites the user marked as wrongly blocked; they pass the bundled list. */
+  @Volatile var allowedHosts: Set<String> = emptySet()
   /** Web page text size in percent (Settings > Text Size). */
   var textZoom: Int = 100
   var pullToRefreshEnabled: Boolean = true
@@ -193,6 +199,9 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
     "loading" to loading,
   )
 
+  @Volatile private var pageHost: String? = null
+  private fun isAdultHost(host: String?) = blockAdult && AdultList.matches(context, host, allowedHosts)
+
   private var isLoading = false
 
   private inner class Client : WebViewClient() {
@@ -206,7 +215,7 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
           if (!request.isForMainFrame) return false
           when {
             LinkRules.isBlockedHost(uri.host, blockedHosts) -> true
-            LinkRules.isBlockedHost(uri.host, userBlockedHosts) -> {
+            LinkRules.isBlockedHost(uri.host, userBlockedHosts) || isAdultHost(uri.host) -> {
               onBlockedUrl(mapOf("target" to id, "url" to uri.toString()))
               true
             }
@@ -230,7 +239,21 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
       }
     }
 
+    // Runs on a WebView IO thread. Adult images, frames and videos inside another site.
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+      val host = request.url?.host
+      if (request.isForMainFrame) {
+        pageHost = host
+        return null
+      }
+      // A site the user allowed must work, including the image servers it uses.
+      if (LinkRules.isBlockedHost(pageHost, allowedHosts) || !isAdultHost(host)) return null
+      return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+    }
+
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+      // Again here, because redirects don't pass through shouldInterceptRequest.
+      pageHost = url?.let { Uri.parse(it).host }
       isLoading = true
       // Older WebViews without document-start support: inject as early as we can.
       if (!documentStartSupported) {

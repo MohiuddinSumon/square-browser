@@ -5,7 +5,7 @@
  * Handles tab management, WebView rendering, and navigation
  */
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, Modal, Text, TouchableOpacity, FlatList, BackHandler, Alert, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, PanResponder, Pressable, ToastAndroid } from 'react-native';
+import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, Modal, Text, TouchableOpacity, FlatList, BackHandler, Alert, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, Pressable, ToastAndroid } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -29,7 +29,12 @@ import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefres
 import { SquareWebView, isNativeWebViewAvailable } from '../modules/square-webview';
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
-import { ADULT_DOMAINS } from '../utils/adultDomains';
+import { checkAdultPage } from '../utils/adultText';
+import { hostMatches } from '../utils/protection';
+import AdultWarning from '../components/AdultWarning';
+import { useProtectedChange } from '../components/ProtectionGate';
+import { useSheet, SHEET_PRESS } from '../components/useSheet';
+import { ADULT_CHECK_SCRIPT } from './adultCheckScript';
 import { hostOf } from '../utils/url';
 
 /**
@@ -493,7 +498,12 @@ const PullIndicator = ({ pull, refreshing, theme }) => {
   );
 };
 
-const BrowserTab = ({
+// www.example.com and m.example.com are one site to the user.
+const siteOf = (url) => hostOf(url).replace(/^(www|m|mobile)\./, '');
+
+// Memoized: a page reports its title, progress and history several times while loading, and
+// every report used to re-render every open tab. Keep all props passed below stable.
+const BrowserTab = React.memo(({
   tab,
   isActive,
   userAgent,
@@ -517,6 +527,11 @@ const BrowserTab = ({
   inspectUrl,
   onBlocked,
   userBlockedHosts,
+  blockAdult,
+  allowedHosts,
+  onCheckPage,
+  onContinueToSite,
+  onFalseAlarm,
   theme,
   t,
 }) => {
@@ -534,6 +549,30 @@ const BrowserTab = ({
   const downloadUrl = useRef(null);
   // Last SafeSearch redirect, so a site that drops the parameter cannot cause a loop.
   const lastSafeRedirect = useRef(0);
+
+  // { url, reason } while the page is covered because it looks like an adult page.
+  const [adultWarning, setAdultWarning] = useState(null);
+
+  const handleAdultCheck = useCallback((page) => {
+    const reason = blockAdult ? onCheckPage(page) : null;
+    setAdultWarning(reason ? { url: page.url, reason } : null);
+    if (reason) {
+      webViewRef.current?.injectJavaScript(
+        "document.querySelectorAll('video,audio').forEach(function(m) { m.pause(); }); true;"
+      );
+    }
+  }, [blockAdult, onCheckPage]);
+
+  const leaveAdultPage = () => {
+    setAdultWarning(null);
+    if (tab.canGoBack) webViewRef.current?.goBack();
+    else onUpdateState({ url: 'about:blank', canGoBack: false, canGoForward: false }, tab.id);
+  };
+
+  // Turned off, or the site was allowed: uncover the page.
+  useEffect(() => {
+    setAdultWarning((now) => (now && blockAdult && !hostMatches(hostOf(now.url), allowedHosts) ? now : null));
+  }, [blockAdult, allowedHosts]);
 
   // Only push a new URL into the WebView when an explicit external navigation was
   // requested (address bar submit). WebView-internal navigations (redirects, link
@@ -583,12 +622,14 @@ const BrowserTab = ({
     // A late report for a file this tab downloaded must not become the tab's URL again.
     if (navState.url && navState.url === downloadUrl.current) return;
     // Notify parent to update context/tab state (url, canGoBack, canGoForward)
-    onUpdateState(navState);
+    onUpdateState(navState, tab.id);
+    // Another site: uncover it. Within the same site the page's own check decides.
+    setAdultWarning((now) => (now && navState.url && hostOf(navState.url) !== hostOf(now.url) ? null : now));
     // Detect Cloudflare challenge page so parent can show an info banner
     if (onChallengeDetected) {
       onChallengeDetected(isCloudflareChallengePage(navState.url, navState.title || ''));
     }
-  }, [onUpdateState, onChallengeDetected]);
+  }, [onUpdateState, onChallengeDetected, tab.id]);
 
   // Stable ref handler to prevent infinite render loops
   const handleWebViewRef = useCallback((node) => {
@@ -975,7 +1016,7 @@ true;
                 url: pageUrl,
                 canGoBack: nativeEvent.canGoBack,
                 canGoForward: nativeEvent.canGoForward,
-              });
+              }, tab.id);
             }
           }
           ToastAndroid.show(
@@ -990,6 +1031,8 @@ true;
         // Native engine only: the user's block list (react-native-webview checks it in
         // onShouldStartLoadWithRequest below).
         userBlockedHosts={userBlockedHosts}
+        blockAdult={blockAdult}
+        allowedHosts={allowedHosts}
         onBlockedUrl={({ nativeEvent }) => {
           if (onBlocked) onBlocked(nativeEvent.url, inspectUrl(nativeEvent.url).blocked || 'site');
         }}
@@ -1028,6 +1071,8 @@ true;
               handlePullMessage(data);
             } else if (data.type === 'mediaState' && onMediaState) {
               onMediaState(tab.id, data, (js) => evaluateInWebView(viewTag.current, js));
+            } else if (data.type === 'adultCheck') {
+              handleAdultCheck(data);
             } else if (data.type === 'download' && onDownload) {
               onDownload(data);
             }
@@ -1042,6 +1087,7 @@ true;
           (adBlockEnabled ? AD_BLOCK_NETWORK_SCRIPT : 'true;') +
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : 'true;') +
           darkPagesScript(darkPagesEnabled) +
+          (blockAdult ? ADULT_CHECK_SCRIPT : '') +
           (Platform.OS === 'android' ? DOWNLOAD_SCRIPT : '')
         }
         injectedJavaScript={
@@ -1049,6 +1095,7 @@ true;
           (usePullScript ? PULL_TO_REFRESH_SCRIPT : '') +
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : '') +
           darkPagesScript(darkPagesEnabled) +
+          (blockAdult ? ADULT_CHECK_SCRIPT : '') +
           (Platform.OS === 'android' ? DOWNLOAD_SCRIPT : '')
         }
         textZoom={textZoom}
@@ -1103,6 +1150,20 @@ true;
           return true;
         }}
       />
+      {adultWarning && (
+        <AdultWarning
+          site={siteOf(adultWarning.url)}
+          reason={adultWarning.reason}
+          onBack={leaveAdultPage}
+          onContinue={() => {
+            onContinueToSite(siteOf(adultWarning.url));
+            setAdultWarning(null);
+          }}
+          onFalseAlarm={() => onFalseAlarm(siteOf(adultWarning.url))}
+          theme={theme}
+          t={t}
+        />
+      )}
       {/* Thin non-blocking progress bar — replaces full-screen ActivityIndicator overlay
           so Cloudflare challenge pages remain visible and interactive during load */}
       {isLoading && (
@@ -1113,13 +1174,14 @@ true;
       {usePullScript && <PullIndicator pull={pullDistance} refreshing={pullRefreshing} theme={theme} />}
     </View>
   );
-};
+});
 
 
 const BrowserScreen = ({ navigation }) => {
   const {
     currentUrl,
     setCurrentUrl,
+    navigateTo,
     setWebViewRef,
     adBlockEnabled,
     enhancedCompatEnabled,
@@ -1162,13 +1224,8 @@ const BrowserScreen = ({ navigation }) => {
     t,
   } = useBrowser();
   const isFocused = useIsFocused();
-  // Domains the native engine refuses to open from a link (the block list plus the adult filter).
-  const userBlockedHosts = useMemo(
-    () => [...blocking.sites, ...(blocking.adult ? ADULT_DOMAINS : [])],
-    [blocking]
-  );
 
-  const theme = getTheme(isDarkMode);
+  const theme = useMemo(() => getTheme(isDarkMode), [isDarkMode]);
   const { colors, spacing, borderRadius, animation, typography } = theme;
 
   const showSoftOverlay = timerEnabled && limitReached && !strictMode;
@@ -1176,18 +1233,47 @@ const BrowserScreen = ({ navigation }) => {
   // Hidden while another screen is on top, so the wall's "Settings" button can open Settings.
   const showScheduleWall = !!scheduleUntil && isFocused && !showStrictWall;
 
+  const [requestChange, protectionGate] = useProtectedChange();
+  // Sites the user chose to continue to after a warning, until the app closes.
+  const continuedSites = useRef([]);
+
+  /** 'label' | 'words' when the page should be covered, else null. */
+  const checkPage = useCallback((page) => {
+    const host = hostOf(page.url);
+    if (hostMatches(host, blocking.allowed)) return null;
+    const reason = checkAdultPage(page);
+    return reason === 'words' && hostMatches(host, continuedSites.current) ? null : reason;
+  }, [blocking.allowed]);
+
+  const continueToSite = useCallback((site) => {
+    continuedSites.current.push(site);
+  }, []);
+
+  // Never caught again. Weakens the filter, so the commitment lock applies.
+  const allowSite = useCallback(
+    (site) => requestChange('blocking', { ...blocking, allowed: [...blocking.allowed, site] }),
+    [requestChange, blocking]
+  );
+
   // A page (or the address bar) tried to open a blocked site.
   useEffect(() => {
     if (!blockedNotice) return;
-    let host = blockedNotice.url;
-    try { host = new URL(blockedNotice.url).hostname.replace(/^www\./, ''); } catch (e) {}
+    const { url, reason } = blockedNotice;
+    const site = siteOf(url);
+    const adult = reason === 'adult';
+    const allow = {
+      text: t('blocking.warnFalseAlarm'),
+      onPress: async () => {
+        if (await allowSite(site) === 'applied') navigateTo(url);
+      },
+    };
     Alert.alert(
       t('blocking.blockedTitle'),
-      t(blockedNotice.reason === 'adult' ? 'blocking.blockedAdult' : 'blocking.blockedSite', { site: host }),
-      [{ text: t('common.ok') }],
+      t(adult ? 'blocking.blockedAdult' : 'blocking.blockedSite', { site }),
+      [...(adult ? [allow] : []), { text: t('common.ok') }],
     );
     setBlockedNotice(null);
-  }, [blockedNotice, setBlockedNotice, t]);
+  }, [blockedNotice, setBlockedNotice, t, allowSite, navigateTo]);
 
   const handleBlocked = useCallback((url, reason) => {
     setBlockedNotice({ url, reason });
@@ -1374,22 +1460,19 @@ const BrowserScreen = ({ navigation }) => {
   }, [setWebViewRef]);
 
   // Navigation State Handler (Multi-tab aware)
-  const handleTabUpdate = useCallback((navState, index) => {
-    // The title is what the tab switcher shows. Some reports leave it empty while loading.
-    const title = navState.title || (navState.url === tabs[index].url ? tabs[index].title : '');
-    if (navState.url !== tabs[index].url ||
-        title !== tabs[index].title ||
-        navState.canGoBack !== tabs[index].canGoBack ||
-        navState.canGoForward !== tabs[index].canGoForward) {
-
-      updateTabState(index, {
-        canGoBack: navState.canGoBack,
-        canGoForward: navState.canGoForward,
-        url: navState.url,
-        title,
-      });
-    }
-  }, [tabs, updateTabState]);
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const handleTabUpdate = useCallback((navState, tabId) => {
+    const tab = tabsRef.current.find((item) => item.id === tabId);
+    if (!tab) return;
+    updateTabState(tabId, {
+      canGoBack: navState.canGoBack,
+      canGoForward: navState.canGoForward,
+      url: navState.url,
+      // The title is what the tab switcher shows. Some reports leave it empty while loading.
+      title: navState.title || (navState.url === tab.url ? tab.title : ''),
+    });
+  }, [updateTabState]);
 
   const handleLoadEnd = useCallback((syntheticEvent, tabId) => {
     const { nativeEvent } = syntheticEvent;
@@ -1615,7 +1698,7 @@ const BrowserScreen = ({ navigation }) => {
                 userAgent={userAgent}
                 adBlockEnabled={adBlockEnabled}
                 enhancedCompatEnabled={enhancedCompatEnabled !== false}
-                onUpdateState={(state) => handleTabUpdate(state, index)}
+                onUpdateState={handleTabUpdate}
                 onLoadEnd={handleLoadEnd}
                 onRegisterRef={handleRegisterRef}
                 onChallengeDetected={isActive ? handleChallengeDetected : undefined}
@@ -1632,7 +1715,12 @@ const BrowserScreen = ({ navigation }) => {
                 onDownload={handleDownload}
                 inspectUrl={inspectUrl}
                 onBlocked={isActive ? handleBlocked : undefined}
-                userBlockedHosts={userBlockedHosts}
+                userBlockedHosts={blocking.sites}
+                blockAdult={blocking.adult}
+                allowedHosts={blocking.allowed}
+                onCheckPage={checkPage}
+                onContinueToSite={continueToSite}
+                onFalseAlarm={allowSite}
                 theme={theme}
                 t={t}
               />
@@ -1698,6 +1786,8 @@ const BrowserScreen = ({ navigation }) => {
         onAddBookmark={handleAddBookmark}
         theme={theme}
       />
+
+      {protectionGate}
 
       <TimerStrictWall
         visible={showStrictWall}
@@ -1775,46 +1865,16 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
   const [processingIndex, setProcessingIndex] = useState(null);
   const insets = useSafeAreaInsets();
   const { colors, spacing, borderRadius, animation, iosSheet, typography } = theme;
-  const translateY = useRef(new Animated.Value(0)).current;
-  const scrimOpacity = useRef(new Animated.Value(0)).current;
-  const [mounted, setMounted] = useState(false);
-  const sheetOffset = Dimensions.get('window').height;
+  const { mounted, translateY, scrimOpacity, panHandlers } = useSheet(visible, onClose, animation);
   const listRef = useRef(null);
   const scrolledToActive = useRef(false);
 
   useEffect(() => {
-    if (visible) {
-      scrolledToActive.current = false;
-      // Reopened while still closing: the list is already there and won't report a new size.
-      if (listRef.current) scrollToActiveTab();
-      setMounted(true);
-      translateY.setValue(sheetOffset);
-      scrimOpacity.setValue(0);
-      Animated.parallel([
-        Animated.spring(translateY, { toValue: 0, ...animation.spring }),
-        Animated.timing(scrimOpacity, { toValue: 1, duration: animation.fast, useNativeDriver: true }),
-      ]).start();
-    } else if (mounted) {
-      Animated.parallel([
-        Animated.timing(translateY, { toValue: sheetOffset, duration: animation.normal, useNativeDriver: true }),
-        Animated.timing(scrimOpacity, { toValue: 0, duration: animation.normal, useNativeDriver: true }),
-      ]).start(() => setMounted(false));
-    }
+    if (!visible) return;
+    scrolledToActive.current = false;
+    // Reopened while still closing: the list is already there and won't report a new size.
+    if (listRef.current) scrollToActiveTab();
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const panResponder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 5,
-    onPanResponderMove: (_, g) => {
-      if (g.dy > 0) translateY.setValue(g.dy);
-    },
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > 100 || g.vy > 0.8) {
-        onClose();
-      } else {
-        Animated.spring(translateY, { toValue: 0, ...animation.spring }).start();
-      }
-    },
-  }), [onClose, translateY, animation]);
 
   const handleCloseTab = (index) => {
     if (processingIndex !== null) return; // Prevent multiple rapid clicks
@@ -1876,7 +1936,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
     <Modal visible={mounted} transparent={true} animationType="none" onRequestClose={onClose}>
       <View style={styles.sheetOverlay}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: scrimOpacity }]}>
-          <Pressable style={{ flex: 1 }} onPress={onClose} />
+          <Pressable {...SHEET_PRESS} style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
         <Animated.View
           style={[
@@ -1891,14 +1951,14 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
             },
           ]}
         >
-          <View style={styles.grabHandle} {...panResponder.panHandlers}>
+          <View style={styles.grabHandle} {...panHandlers}>
             <View style={[styles.grabHandleBar, { width: iosSheet.grabHandleWidth, height: iosSheet.grabHandleHeight, borderRadius: iosSheet.grabHandleRadius, backgroundColor: colors.textTertiary }]} />
           </View>
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: colors.text, fontSize: typography.fontSizes.title3 }]}>{t('browser.tabsTitle', { count: tabs.length })}</Text>
             <View style={styles.modalHeaderActions}>
               {canCloseAll && (
-                <Pressable
+                <Pressable {...SHEET_PRESS}
                   style={({ pressed }) => [styles.closeAllButton, pressed && { opacity: animation.pressOpacity }]}
                   onPress={handleCloseAll}
                   hitSlop={8}
@@ -1908,7 +1968,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
                   <Text style={[styles.closeAllButtonText, { color: colors.danger }]}>{t('browser.closeAll')}</Text>
                 </Pressable>
               )}
-              <Pressable
+              <Pressable {...SHEET_PRESS}
                 style={({ pressed }) => [styles.sheetCloseButton, pressed && { opacity: animation.pressOpacity }]}
                 onPress={onClose}
                 hitSlop={8}
@@ -1924,11 +1984,12 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
             <FlatList
               ref={listRef}
               data={tabs}
+              keyboardShouldPersistTaps="handled"
               keyExtractor={(item) => item.id}
               onContentSizeChange={scrollToActiveTab}
               onScrollToIndexFailed={handleScrollToIndexFailed}
               renderItem={({ item, index }) => (
-                <Pressable
+                <Pressable {...SHEET_PRESS}
                   style={({ pressed }) => [
                     styles.tabItemCompact,
                     {
@@ -1958,7 +2019,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
                       )}
                     </View>
                   </View>
-                  <Pressable
+                  <Pressable {...SHEET_PRESS}
                     style={({ pressed }) => [
                       styles.closeTabButtonCompact,
                       processingIndex === index && { opacity: 0.5 },
@@ -1983,7 +2044,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
             </View>
           )}
 
-          <Pressable
+          <Pressable {...SHEET_PRESS}
             style={({ pressed }) => [
               styles.newTabButtonCompact,
               { backgroundColor: colors.accent },
@@ -2130,41 +2191,7 @@ const LinkContextMenu = ({
   const { t } = useBrowser();
   const insets = useSafeAreaInsets();
   const { colors, spacing, animation, iosSheet, typography } = theme;
-  const translateY = useRef(new Animated.Value(0)).current;
-  const scrimOpacity = useRef(new Animated.Value(0)).current;
-  const [mounted, setMounted] = useState(false);
-  const sheetOffset = Dimensions.get('window').height;
-
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      translateY.setValue(sheetOffset);
-      scrimOpacity.setValue(0);
-      Animated.parallel([
-        Animated.spring(translateY, { toValue: 0, ...animation.spring }),
-        Animated.timing(scrimOpacity, { toValue: 1, duration: animation.fast, useNativeDriver: true }),
-      ]).start();
-    } else if (mounted) {
-      Animated.parallel([
-        Animated.timing(translateY, { toValue: sheetOffset, duration: animation.normal, useNativeDriver: true }),
-        Animated.timing(scrimOpacity, { toValue: 0, duration: animation.normal, useNativeDriver: true }),
-      ]).start(() => setMounted(false));
-    }
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const panResponder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 5,
-    onPanResponderMove: (_, g) => {
-      if (g.dy > 0) translateY.setValue(g.dy);
-    },
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > 100 || g.vy > 0.8) {
-        onClose();
-      } else {
-        Animated.spring(translateY, { toValue: 0, ...animation.spring }).start();
-      }
-    },
-  }), [onClose, translateY, animation]);
+  const { mounted, translateY, scrimOpacity, panHandlers } = useSheet(visible, onClose, animation);
 
   const items = [
     { icon: 'open-outline',         label: t('browser.linkOpenNewTab'),     onPress: onOpenInNewTab },
@@ -2180,7 +2207,7 @@ const LinkContextMenu = ({
     <Modal visible={mounted} transparent={true} animationType="none" onRequestClose={onClose}>
       <View style={styles.sheetOverlay}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: scrimOpacity }]}>
-          <Pressable style={{ flex: 1 }} onPress={onClose} />
+          <Pressable {...SHEET_PRESS} style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
         <Animated.View
           style={[
@@ -2194,7 +2221,7 @@ const LinkContextMenu = ({
             },
           ]}
         >
-          <View style={styles.grabHandle} {...panResponder.panHandlers}>
+          <View style={styles.grabHandle} {...panHandlers}>
             <View style={[styles.grabHandleBar, { width: iosSheet.grabHandleWidth, height: iosSheet.grabHandleHeight, borderRadius: iosSheet.grabHandleRadius, backgroundColor: colors.textTertiary }]} />
           </View>
           <View style={[styles.contextMenuHeader, { borderBottomColor: colors.separator }]}>
@@ -2204,7 +2231,7 @@ const LinkContextMenu = ({
             </Text>
           </View>
           {items.map(({ icon, label, onPress }) => (
-            <Pressable
+            <Pressable {...SHEET_PRESS}
               key={label}
               style={({ pressed }) => [styles.contextMenuItem, pressed && { backgroundColor: colors.surfaceAlt }]}
               onPress={onPress}
@@ -2213,7 +2240,7 @@ const LinkContextMenu = ({
               <Text style={[styles.contextMenuItemText, { color: colors.text }]}>{label}</Text>
             </Pressable>
           ))}
-          <Pressable
+          <Pressable {...SHEET_PRESS}
             style={({ pressed }) => [styles.contextMenuCancel, { borderTopColor: colors.separator }, pressed && { opacity: animation.pressOpacity }]}
             onPress={onClose}
           >

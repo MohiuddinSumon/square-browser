@@ -1,0 +1,6 @@
+# Ordinary sites that both source lists contain. Matching is by suffix, so list the root.
+flixcdn.com
+zproxy.org
+chomikuj.pl
+520.jp
+joyreactor.cc

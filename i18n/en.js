@@ -241,7 +241,7 @@ export default {
   blocking: {
     title: 'Blocking',
     adult: 'Block Adult Sites',
-    adultHint: 'Blocks the biggest adult sites',
+    adultHint: 'Blocks known adult sites and warns about pages that look like one',
     safeSearch: 'Force SafeSearch',
     safeSearchHint: 'Strict filtering on Google, Bing, DuckDuckGo, Brave and Yahoo',
     sites: 'My Blocked Sites',
@@ -252,6 +252,15 @@ export default {
     blockedTitle: 'Site Blocked',
     blockedSite: '{{site}} is on your block list.',
     blockedAdult: '{{site}} is blocked by the adult-site filter.',
+    warnTitle: 'This looks like an adult page',
+    warnWords: '{{site}} is not on the adult-site list, but the words on this page suggest adult content. This is a guess and can be wrong.',
+    warnLabel: '{{site}} labels itself as an adult site.',
+    warnBack: 'Go Back',
+    warnContinue: 'Continue Anyway',
+    warnFalseAlarm: 'Not an Adult Site',
+    warnFalseAlarmHint: 'Always allows this site on your phone. Nothing is sent anywhere.',
+    allowedTitle: 'Allowed Sites',
+    allowedHint: 'The adult-site filter skips these.',
   },
 
   summary: {

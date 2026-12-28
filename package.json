@@ -8,6 +8,7 @@
                     "ios":  "expo run:ios",
                     "web":  "expo start --web",
                     "check:i18n":  "node scripts/check-i18n.js",
+                    "check:adult":  "node scripts/check-adult.js",
                     "check:protection":  "node scripts/check-protection.js",
                     "check:storage":  "node scripts/check-storage.js",
                     "check:theme":  "node scripts/check-theme.js",

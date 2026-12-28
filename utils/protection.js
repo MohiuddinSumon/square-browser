@@ -87,10 +87,11 @@ export const formatMinutes = (minutes) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 // ---------------------------------------------------------------------------------------
-// Block list and SafeSearch: { sites: [domain], adult: bool, safeSearch: bool }
+// Block list and SafeSearch: { sites: [domain], adult: bool, safeSearch: bool, allowed: [domain] }
+//   allowed: sites the user reported as wrongly caught by the adult filter
 // ---------------------------------------------------------------------------------------
 
-export const DEFAULT_BLOCKING = { sites: [], adult: false, safeSearch: false };
+export const DEFAULT_BLOCKING = { sites: [], adult: false, safeSearch: false, allowed: [] };
 
 /** "https://www.Example.com/page" -> "example.com"; null when it is not a domain. */
 export const normalizeDomain = (input) => {
@@ -108,13 +109,17 @@ const hostOf = (url) => {
 export const hostMatches = (host, domains) =>
   !!host && domains.some((d) => host === d || host.endsWith('.' + d));
 
-/** 'site' (user's list), 'adult' (adult filter) or null when the URL may load. */
-export const getBlockReason = (url, blocking) => {
+/**
+ * 'site' (user's list), 'adult' (adult filter) or null when the URL may load.
+ * isListed(host): looks the host up in the big bundled list (native, see modules/square-webview).
+ */
+export const getBlockReason = (url, blocking, isListed = () => false) => {
   if (!blocking) return null;
   const host = hostOf(url);
   if (!host) return null;
   if (hostMatches(host, blocking.sites || [])) return 'site';
-  if (blocking.adult && hostMatches(host, ADULT_DOMAINS)) return 'adult';
+  if (blocking.adult && !hostMatches(host, blocking.allowed || []) &&
+    (hostMatches(host, ADULT_DOMAINS) || isListed(host))) return 'adult';
   return null;
 };
 
@@ -186,6 +191,8 @@ export const isLoosening = (type, current, next) => {
     case 'blocking':
       return (current.sites || []).some((d) => !(next.sites || []).includes(d)) ||
         (current.adult && !next.adult) ||
+        // While the filter is off there is nothing to get around yet, but it can be prepared.
+        (next.allowed || []).some((d) => !(current.allowed || []).includes(d)) ||
         (current.safeSearch && !next.safeSearch);
     case 'commitment':
       return current.mode !== 'off' &&

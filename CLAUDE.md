@@ -55,6 +55,8 @@ SquareBrowser/
 ├── components/               # Reusable UI components
 │   ├── AddressBar.js        # URL input with navigation controls
 │   ├── HomeScreen.js        # Home screen with quick actions
+│   ├── AdultWarning.js      # Cover for pages that look adult but are on no list
+│   ├── useSheet.js          # Slide/drag behaviour of the bottom sheets
 │   ├── ProtectionGate.js    # PIN / 24-hour-wait prompt for accountability changes
 │   └── ScreenHeader.js      # The one header all stack screens use (safe-area aware)
 ├── screens/                  # Screen components
@@ -67,7 +69,8 @@ SquareBrowser/
     ├── storage.js            # AsyncStorage helpers for persistence
     ├── url.js                # Address-bar input -> URL, search engines
     ├── protection.js         # Rules for schedules, block list, SafeSearch, commitment lock
-    ├── adultDomains.js       # Curated adult-site list (opt-in filter)
+    ├── adultDomains.js       # Short adult-site list (fallback without the native module)
+    ├── adultText.js          # Guesses from a page's words whether it is an adult page
     └── exportData.js         # History/bookmark export + import, weekly summary text
 ```
 
@@ -89,7 +92,8 @@ The `BrowserContext` (context/BrowserContext.js) is the single source of truth f
 
 Each tab maintains its own WebView instance to preserve navigation history. Key implementation details in `BrowserScreen.js`:
 
-- `BrowserTab` component encapsulates a single tab's WebView logic
+- `BrowserTab` component encapsulates a single tab's WebView logic; it is `React.memo`, so pass it stable props
+- Tab updates from pages go by tab id (`updateTabState(id, state)`), never by index
 - Tabs are rendered in a list with only the active tab visible (`display: isActive ? 'flex' : 'none'`)
 - The active tab's WebView ref is registered globally for navigation controls (back/forward/refresh)
 - When closing the last tab, it resets to `about:blank` instead of closing completely
@@ -118,7 +122,7 @@ All data is stored locally using AsyncStorage with consistent prefixes:
 - `@squarebrowser_search_engine`, `@squarebrowser_dark_pages`, `@squarebrowser_text_zoom` - Browser settings
 - `@squarebrowser_schedules`, `@squarebrowser_blocking`, `@squarebrowser_commitment`, `@squarebrowser_pending_changes` - Accountability settings
 
-Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. Never save over data after a failed read. Checked by `npm run check:storage`.
+Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. At startup, simple settings are read together (`SETTING_KEYS` in BrowserContext) and history loads last, after the tabs are ready. Never save over data after a failed read. Checked by `npm run check:storage`.
 
 ### UI building blocks
 `theme.js` holds the palette (contrast checked by `npm run check:theme`). Lists and settings use `Section`, `Row` and `Chip` from `components/SettingsList.js`; search boxes use `SearchField`; `ErrorBoundary` wraps the navigator. Site icons are `components/SiteIcon.js` letter tiles: **never fetch favicons**, since that tells a server which sites the user visits. See `docs/DESIGN_CRITIQUE.md`.
@@ -175,6 +179,16 @@ Normal http(s) downloads go to Android's DownloadManager (through react-native-w
 
 ### Accountability (schedules, block list, SafeSearch, commitment lock)
 Rules are pure functions in `utils/protection.js` (checked by `npm run check:protection`). State lives in `BrowserContext`; **every change goes through `requestProtectionChange(type, value)`** (UI: `useProtectedChange` in `components/ProtectionGate.js`). When the commitment lock is on, a change that makes limits weaker (`isLoosening`) waits 24 hours (`pendingChanges`, applied by a 15s tick) or needs the friend's PIN (salted SHA-256, `utils/sha256.js`); stricter changes always apply at once. Schedules can never leave less than 4 open hours a day or block more than 20 hours in a row, so nobody locks themselves out. Blocking is checked in three places: `navigateTo`/`addTab` (address bar, links from other apps), in-page navigation (`onShouldStartLoadWithRequest` on the classic engine; the native engine refuses links to `userBlockedHosts` in `shouldOverrideUrlLoading` and reports them as `onBlockedUrl`), and a sweep over all tabs (restored tabs, back/forward, pushState, sites added while open). SafeSearch rewrites search URLs (with a loop guard for sites that drop the parameter). YouTube Restricted Mode is not covered (it can't be set by URL).
+
+**Adult filter** (`blocking.adult`, off by default), two layers, both on the phone:
+- *List*: `modules/square-webview/android/src/main/assets/adultlist.bin`, about 950k domains as 40-bit fingerprints (3 MB, format in `scripts/build-adultlist.js`; `scripts/adultlist/hash.js` and `HostFingerprints.kt` must stay identical). Rebuild with `node scripts/build-adultlist.js` before a release. The source also holds ordinary sites, so popular entries are kept only when a second list has them or the name is explicit; fix mistakes in `scripts/adultlist/never-block.txt` / `extra-domains.txt`. JS asks through `isAdultHost`, the native engine uses it for links and for what pages embed. `utils/adultDomains.js` is only the fallback.
+- *Page guess*: `screens/adultCheckScript.js` posts the title and first 6000 characters, `utils/adultText.js` scores them, and `AdultWarning` covers the page. It is a guess, so "Continue Anyway" always works (until the app closes, even with the commitment lock on). "Not an Adult Site" adds to `blocking.allowed`, which weakens the filter and so goes through the lock. Pages with an adult rating tag get no "continue". Search engines are skipped.
+
+Run `npm run check:adult` after touching any of it. Never claim it blocks everything.
+
+### Bottom sheets
+Use `components/useSheet.js` and spread `SHEET_PRESS` on every `Pressable` inside a sheet. During native-driver animations React Native measures buttons at their starting place and drops taps that move slightly; the old spring took 1.1s to settle, so tabs needed two taps.
+
 ### Open in app (WhatsApp, Play Store, intent:// links)
 `getExternalAppLink()` (BrowserScreen.js) turns app links into something `Linking.openURL` can open: custom schemes (`whatsapp:`, `tg:`, `market:`...), Android `intent://` links (converted to their real scheme; `S.browser_fallback_url` is loaded if the app isn't installed), and web links that other browsers hand to the app (Play Store, `wa.me`, `api.whatsapp.com/send`, `chat.whatsapp.com`). `handleExternalLink()` in `BrowserTab` asks the user, with "Stay in browser" for web links. **The WebView must keep `originWhitelist={['*']}` on Android**: with the default, react-native-webview never passes non-http URLs to `onShouldStartLoadWithRequest` and instead calls `Linking.canOpenURL`, which is always false on Android 11+, so app buttons silently do nothing. `file:`/`content:` navigations are refused. New-window links (`onOpenWindow`, and `target="_blank"` app links that the ad blocker would otherwise drop) go through the same prompt.
 

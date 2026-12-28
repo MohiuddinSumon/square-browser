@@ -5,7 +5,7 @@
  * and how much is left. Bookmarks and most-visited sites follow.
  */
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Alert, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useBrowser } from '../context/BrowserContext';
 import { getTheme } from '../theme';
@@ -66,6 +66,8 @@ const HomeScreen = ({ bottomInset = 0 }) => {
       style={{ flex: 1, backgroundColor: colors.groupedBackground }}
       contentContainerStyle={[styles.content, { paddingBottom: 24 + bottomInset }]}
       showsVerticalScrollIndicator={false}
+      // Otherwise the first tap with the keyboard open only closes the keyboard.
+      keyboardShouldPersistTaps="handled"
     >
       <View style={[styles.today, card]}>
         <View style={styles.totalRow}>
@@ -129,7 +131,9 @@ const HomeScreen = ({ bottomInset = 0 }) => {
         )}
       </View>
 
-      <Text style={[styles.quote, { color: colors.textSecondary }]}>{quotes[quoteIndex]}</Text>
+      <View style={[styles.quoteCard, { backgroundColor: colors.accentSoft, borderRadius: borderRadius.lg }]}>
+        <Text style={[styles.quote, { color: colors.text }]}>{quotes[quoteIndex]}</Text>
+      </View>
 
       <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{t('home.quickAccess')}</Text>
       {quickBookmarks.length > 0 ? (
@@ -198,7 +202,9 @@ const styles = StyleSheet.create({
   siteTime: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   siteTimeHost: { flex: 1, fontSize: 15 },
   siteTimeValue: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  quote: { fontSize: 17, lineHeight: 25, marginTop: 24, marginBottom: 4, paddingHorizontal: 4 },
+  quoteCard: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 22 },
+  // The one serif on the screen, so the quote reads as someone speaking and not as a label.
+  quote: { fontFamily: Platform.select({ ios: 'Georgia', web: 'Georgia, serif', default: 'serif' }), fontSize: 23, lineHeight: 32 },
   sectionTitle: { fontSize: 18, fontWeight: '600', letterSpacing: -0.2, marginTop: 28, marginBottom: 12, paddingHorizontal: 4 },
   shortcuts: { flexDirection: 'row' },
   shortcut: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 4 },

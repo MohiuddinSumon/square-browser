@@ -33,15 +33,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weekly summary you can send to an accountability partner (no servers involved).
 
 - Forward button in the bottom bar, and Share and Rate rows in Settings.
+- Block Adult Sites now covers about 950,000 sites (bundled, works offline) and also removes adult images and frames inside other pages.
+- Pages that are on no list but look adult are covered with a warning: go back, continue anyway, or mark the site as not adult. Sites marked this way are listed under Accountability > Allowed Sites. The check runs on the phone and reads English, Bengali, Russian, Polish and German.
 - Home shows time used today, what is left of the limit and the sites that took the most time.
 
 ### Changed
+- The quote on Home has its own card.
+- The app opens faster: tabs no longer wait for the whole history to load, and settings are read in one go.
+- Pages reporting their loading state no longer re-render every open tab.
 - New look for every screen, with readable contrast in light and dark mode and labels for screen readers.
 - Settings are grouped, with limits first.
 - Site icons are drawn on the phone. They used to be fetched from google.com, which revealed bookmarked and most-visited domains.
 - Moved project documentation into the `docs/` directory.
 
 ### Fixed
+- Picking a tab, adding one or using the link menu no longer needs a second tap right after the sheet opens.
+- Shortcuts on Home open with one tap while the keyboard is showing.
+- A late report from a page could be saved to the wrong tab after another tab was closed.
 - Long histories no longer risk being lost: history is saved in parts that Android can always read back.
 - The daily limit resets at midnight on the phone's clock (it used UTC), and extra minutes survive a restart.
 - A bookmark or history entry with a malformed address no longer crashes the home screen.

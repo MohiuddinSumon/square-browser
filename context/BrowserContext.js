@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHistory, appendHistory, loadBookmarks, saveBookmark, saveBookmarks, removeBookmark, isBookmarked, saveUsage, loadUsage, saveTabs, loadTabs, saveActiveTabIndex, loadActiveTabIndex, saveTimerSettings, loadTimerSettings, saveTimerDaily, loadTimerDaily, loadSchedules, saveSchedules, loadBlocking, saveBlocking, loadCommitment, saveCommitment, loadPendingChanges, savePendingChanges } from '../utils/storage';
 import { dayKey, shiftDay } from '../utils/date';
 import { translate, DEFAULT_LANGUAGE, isSupportedLanguage } from '../i18n';
+import { isAdultHost } from '../modules/square-webview';
 import { formatInputUrl, DEFAULT_SEARCH_ENGINE, isSupportedSearchEngine } from '../utils/url';
 import {
   DEFAULT_BLOCKING, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
@@ -17,6 +18,32 @@ import {
 } from '../utils/protection';
 
 const BrowserContext = createContext();
+
+// Read together at startup (see loadInitialData); add new simple settings here.
+const SETTING_KEYS = [
+  '@squarebrowser_theme',
+  '@squarebrowser_exit_confirm',
+  '@squarebrowser_urlbar_position',
+  '@squarebrowser_autohide_navbar',
+  '@squarebrowser_enhanced_compat',
+  '@squarebrowser_background_play',
+  '@squarebrowser_dark_pages',
+  '@squarebrowser_text_zoom',
+  '@squarebrowser_pull_to_refresh',
+  '@squarebrowser_classic_webview',
+  '@squarebrowser_language',
+  '@squarebrowser_search_engine',
+];
+
+// inspectUrl runs over every open tab on each tab change, so remember the native list's answers.
+const listedHosts = new Map();
+const isListedAdult = (host) => {
+  if (!listedHosts.has(host)) {
+    if (listedHosts.size > 500) listedHosts.clear();
+    listedHosts.set(host, isAdultHost(host));
+  }
+  return listedHosts.get(host);
+};
 
 export const useBrowser = () => {
   const context = useContext(BrowserContext);
@@ -148,10 +175,7 @@ export const BrowserProvider = ({ children }) => {
   // Load initial data from storage
   useEffect(() => {
     const loadInitialData = async () => {
-      const loadedHistory = await loadHistory();
-      const loadedBookmarks = await loadBookmarks();
-      setHistory(loadedHistory);
-      setBookmarks(loadedBookmarks);
+      setBookmarks(await loadBookmarks());
 
       // Load usage stats
       const today = dayKey();
@@ -162,65 +186,68 @@ export const BrowserProvider = ({ children }) => {
       setTodayStats(tStats);
       setYesterdayStats(yStats);
 
+      // One request for all of them: every read is a round trip to native code.
+      const saved = Object.fromEntries(await AsyncStorage.multiGet(SETTING_KEYS));
+
       // Load theme preference
-      const savedTheme = await AsyncStorage.getItem('@squarebrowser_theme');
+      const savedTheme = saved['@squarebrowser_theme'];
       if (savedTheme) {
         setIsDarkMode(savedTheme === 'dark');
       }
 
-      const savedExitConfirm = await AsyncStorage.getItem('@squarebrowser_exit_confirm');
+      const savedExitConfirm = saved['@squarebrowser_exit_confirm'];
       if (savedExitConfirm !== null) {
         setExitConfirmationEnabled(savedExitConfirm === 'true');
       }
 
-      const savedUrlBarPosition = await AsyncStorage.getItem('@squarebrowser_urlbar_position');
+      const savedUrlBarPosition = saved['@squarebrowser_urlbar_position'];
       if (savedUrlBarPosition) {
         setUrlBarPosition(savedUrlBarPosition);
       }
 
-      const savedAutoHideNavBar = await AsyncStorage.getItem('@squarebrowser_autohide_navbar');
+      const savedAutoHideNavBar = saved['@squarebrowser_autohide_navbar'];
       if (savedAutoHideNavBar !== null) {
         setAutoHideNavBar(savedAutoHideNavBar === 'true');
       }
 
-      const savedEnhancedCompat = await AsyncStorage.getItem('@squarebrowser_enhanced_compat');
+      const savedEnhancedCompat = saved['@squarebrowser_enhanced_compat'];
       // Default is true (enabled) — only disable if explicitly set to 'false'
       if (savedEnhancedCompat !== null) {
         setEnhancedCompatEnabled(savedEnhancedCompat !== 'false');
       }
 
-      const savedBackgroundPlay = await AsyncStorage.getItem('@squarebrowser_background_play');
+      const savedBackgroundPlay = saved['@squarebrowser_background_play'];
       if (savedBackgroundPlay !== null) {
         setBackgroundPlayEnabled(savedBackgroundPlay !== 'false');
       }
 
-      const savedDarkPages = await AsyncStorage.getItem('@squarebrowser_dark_pages');
+      const savedDarkPages = saved['@squarebrowser_dark_pages'];
       if (savedDarkPages !== null) {
         setDarkPagesEnabled(savedDarkPages === 'true');
       }
 
-      const savedTextZoom = parseInt(await AsyncStorage.getItem('@squarebrowser_text_zoom'), 10);
+      const savedTextZoom = parseInt(saved['@squarebrowser_text_zoom'], 10);
       if (savedTextZoom >= 50 && savedTextZoom <= 300) {
         setTextZoom(savedTextZoom);
       }
-      const savedPullToRefresh = await AsyncStorage.getItem('@squarebrowser_pull_to_refresh');
+      const savedPullToRefresh = saved['@squarebrowser_pull_to_refresh'];
       if (savedPullToRefresh !== null) {
         setPullToRefreshEnabled(savedPullToRefresh !== 'false');
       }
 
       // Only an explicit "classic" choice turns the new engine off. The old opt-in key from the
       // experimental phase is dropped, so testers who left it off get the new default too.
-      const useClassicEngine = (await AsyncStorage.getItem('@squarebrowser_classic_webview')) === 'true';
+      const useClassicEngine = saved['@squarebrowser_classic_webview'] === 'true';
       setNativeWebViewEnabled(!useClassicEngine);
       setNativeWebViewActive(!useClassicEngine);
       AsyncStorage.removeItem('@squarebrowser_native_webview').catch(() => {});
 
-      const savedLanguage = await AsyncStorage.getItem('@squarebrowser_language');
+      const savedLanguage = saved['@squarebrowser_language'];
       if (savedLanguage && isSupportedLanguage(savedLanguage)) {
         setLanguage(savedLanguage);
       }
 
-      const savedSearchEngine = await AsyncStorage.getItem('@squarebrowser_search_engine');
+      const savedSearchEngine = saved['@squarebrowser_search_engine'];
       if (savedSearchEngine && isSupportedSearchEngine(savedSearchEngine)) {
         searchEngineRef.current = savedSearchEngine;
         setSearchEngine(savedSearchEngine);
@@ -279,6 +306,11 @@ export const BrowserProvider = ({ children }) => {
       console.error('[BrowserContext] Startup load error:', error);
       setTabs((prev) => (prev.length > 0 ? prev : [{ id: Date.now().toString(), url: 'about:blank', canGoBack: false, canGoForward: false }]));
       setTabsInitialized(true);
+    }).then(async () => {
+      // Last, because it only ever grows: the browser must not open slower every month.
+      // Visits recorded meanwhile are safe, the store handles one request at a time.
+      const loadedHistory = await loadHistory();
+      setHistory(loadedHistory);
     });
   }, []);
 
@@ -386,9 +418,11 @@ export const BrowserProvider = ({ children }) => {
       setScheduleUntil(scheduleBlockUntil(value));
       await saveSchedules(value);
     } else if (type === 'blocking') {
-      blockingRef.current = value;
-      setBlocking(value);
-      await saveBlocking(value);
+      // A change that waited since an older version may lack newer fields.
+      const next = { ...DEFAULT_BLOCKING, ...value };
+      blockingRef.current = next;
+      setBlocking(next);
+      await saveBlocking(next);
     } else if (type === 'commitment') {
       setCommitment(value);
       await saveCommitment(value);
@@ -464,7 +498,7 @@ export const BrowserProvider = ({ children }) => {
    */
   const inspectUrl = useCallback((url) => {
     const current = blockingRef.current;
-    const blocked = getBlockReason(url, current);
+    const blocked = getBlockReason(url, current, isListedAdult);
     return { blocked, safeUrl: !blocked && current.safeSearch ? enforceSafeSearch(url) : null };
   }, []);
 
@@ -803,12 +837,14 @@ export const BrowserProvider = ({ children }) => {
     setTabs([{ id: Date.now().toString(), url: 'about:blank', canGoBack: false, canGoForward: false }]);
   }, []);
 
-  const updateTabState = useCallback((index, state) => {
+  // By id, not position: a report from a page can arrive after another tab was closed.
+  // Returns the same array when nothing changed, so repeated reports don't re-render the app.
+  const updateTabState = useCallback((id, state) => {
     setTabs(prev => {
+      const index = prev.findIndex((tab) => tab.id === id);
+      if (index < 0 || Object.keys(state).every((key) => prev[index][key] === state[key])) return prev;
       const newTabs = [...prev];
-      if (newTabs[index]) {
-        newTabs[index] = { ...newTabs[index], ...state };
-      }
+      newTabs[index] = { ...prev[index], ...state };
       return newTabs;
     });
   }, []);
@@ -908,8 +944,6 @@ export const BrowserProvider = ({ children }) => {
     setCurrentUrl: (url) => navigateTo(url),
     canGoBack: activeTab.canGoBack,
     canGoForward: activeTab.canGoForward,
-    setCanGoBack: (val) => updateTabState(activeTabIndex, { canGoBack: val }),
-    setCanGoForward: (val) => updateTabState(activeTabIndex, { canGoForward: val }),
     goBack,
     goForward,
     webViewRef,
