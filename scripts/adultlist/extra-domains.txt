@@ -1,0 +1,7 @@
+# Adult sites the builder would otherwise drop because they are popular and only on one list.
+explicit.bing.net
+doppiocdn.com
+doppiocdn.net
+leakgallery.com
+missav.live
+topcams.tv

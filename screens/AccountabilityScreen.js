@@ -246,6 +246,28 @@ const AccountabilityScreen = ({ navigation }) => {
           </View>
         </Section>
 
+        {blocking.allowed.length > 0 && (
+          <Section title={t('blocking.allowedTitle')} footnote={t('blocking.allowedHint')}>
+            {blocking.allowed.map((site) => (
+              <Row
+                key={site}
+                icon="checkmark-circle-outline"
+                label={site}
+                right={(
+                  <Pressable
+                    onPress={() => requestChange('blocking', { ...blocking, allowed: blocking.allowed.filter((d) => d !== site) })}
+                    style={styles.remove}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('common.remove')}: ${site}`}
+                  >
+                    <Ionicons name="close" size={20} color={colors.textTertiary} />
+                  </Pressable>
+                )}
+              />
+            ))}
+          </Section>
+        )}
+
         <Section title={t('commitment.title')} footnote={t('commitment.hint')}>
           {COMMITMENT_MODES.map((mode) => (
             <Row

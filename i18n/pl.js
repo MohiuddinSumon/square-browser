@@ -250,7 +250,7 @@ export default {
   blocking: {
     title: 'Blokady',
     adult: 'Blokuj strony dla dorosłych',
-    adultHint: 'Blokuje największe strony dla dorosłych',
+    adultHint: 'Blokuje znane strony dla dorosłych i ostrzega przed podobnymi',
     safeSearch: 'Wymuś SafeSearch',
     safeSearchHint: 'Ścisłe filtrowanie w Google, Bing, DuckDuckGo, Brave i Yahoo',
     sites: 'Moje zablokowane strony',
@@ -261,6 +261,15 @@ export default {
     blockedTitle: 'Strona zablokowana',
     blockedSite: '{{site}} jest na twojej liście blokad.',
     blockedAdult: '{{site}} blokuje filtr stron dla dorosłych.',
+    warnTitle: 'To wygląda na stronę dla dorosłych',
+    warnWords: '{{site}} nie ma na liście stron dla dorosłych, ale słowa na tej stronie na to wskazują. To tylko przypuszczenie i może być błędne.',
+    warnLabel: '{{site}} sama oznacza się jako strona dla dorosłych.',
+    warnBack: 'Wróć',
+    warnContinue: 'Otwórz mimo to',
+    warnFalseAlarm: 'To nie jest strona dla dorosłych',
+    warnFalseAlarmHint: 'Strona będzie zawsze dozwolona na tym telefonie. Nic nie jest nigdzie wysyłane.',
+    allowedTitle: 'Dozwolone strony',
+    allowedHint: 'Filtr stron dla dorosłych je pomija.',
   },
 
   summary: {

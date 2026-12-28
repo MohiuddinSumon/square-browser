@@ -1,12 +1,11 @@
 /**
  * Copyright (c) 2025 SquareBrowser Contributors
  *
- * Adult sites blocked by the optional "Block adult sites" setting: the most visited adult
- * video, cam, hentai and South Asian adult sites. Every entry is also listed in The Block
- * List Project's porn list (https://github.com/blocklistproject/Lists, public domain), so
- * no ordinary site is caught by mistake. Matching is by domain suffix (www., m. and other
- * subdomains are covered). The full list has ~950k entries, too big to ship; SafeSearch and
- * the user's own block list cover what this misses.
+ * The most visited adult sites. "Block Adult Sites" uses the bundled list of about 950,000
+ * domains (modules/square-webview, built by scripts/build-adultlist.js, which includes these);
+ * this short one is the fallback where that module is missing (iOS, web). Every entry is also
+ * in The Block List Project's porn list (https://github.com/blocklistproject/Lists, public
+ * domain). Matching is by domain suffix (www., m. and other subdomains are covered).
  */
 export const ADULT_DOMAINS = [
   '3movs.com',

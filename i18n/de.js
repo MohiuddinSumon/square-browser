@@ -235,7 +235,7 @@ export default {
   blocking: {
     title: 'Sperren',
     adult: 'Erotikseiten sperren',
-    adultHint: 'Sperrt die größten Erotikseiten',
+    adultHint: 'Sperrt bekannte Erotikseiten und warnt vor ähnlichen Seiten',
     safeSearch: 'SafeSearch erzwingen',
     safeSearchHint: 'Strenger Filter bei Google, Bing, DuckDuckGo, Brave und Yahoo',
     sites: 'Meine gesperrten Seiten',
@@ -246,6 +246,15 @@ export default {
     blockedTitle: 'Seite gesperrt',
     blockedSite: '{{site}} steht auf deiner Sperrliste.',
     blockedAdult: '{{site}} wird vom Erotikfilter gesperrt.',
+    warnTitle: 'Das sieht nach einer Seite für Erwachsene aus',
+    warnWords: '{{site}} steht nicht auf der Liste der Erotikseiten, aber die Wörter auf dieser Seite deuten darauf hin. Das ist nur eine Vermutung und kann falsch sein.',
+    warnLabel: '{{site}} kennzeichnet sich selbst als Seite für Erwachsene.',
+    warnBack: 'Zurück',
+    warnContinue: 'Trotzdem öffnen',
+    warnFalseAlarm: 'Keine Erotikseite',
+    warnFalseAlarmHint: 'Erlaubt diese Seite dauerhaft auf deinem Handy. Es wird nichts verschickt.',
+    allowedTitle: 'Erlaubte Seiten',
+    allowedHint: 'Der Filter für Erotikseiten überspringt sie.',
   },
 
   summary: {

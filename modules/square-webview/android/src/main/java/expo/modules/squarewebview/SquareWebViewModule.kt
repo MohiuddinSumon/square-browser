@@ -18,6 +18,11 @@ class SquareWebViewModule : Module() {
       FileChooser.onResult(payload.requestCode, payload.resultCode, payload.data)
     }
 
+    // Is the host on the bundled adult list, and not one the user allowed?
+    Function("isAdultHost") { host: String, allowed: List<String> ->
+      appContext.reactContext?.let { AdultList.matches(it, host, allowed.toSet()) } ?: false
+    }
+
     View(SquareWebView::class) {
       Events(
         "onLoadStart",
@@ -47,6 +52,10 @@ class SquareWebViewModule : Module() {
       }
       Prop("userBlockedHosts") { view: SquareWebView, hosts: List<String>? ->
         view.userBlockedHosts = hosts.orEmpty().map { it.lowercase() }.toSet()
+      }
+      Prop("blockAdult") { view: SquareWebView, on: Boolean? -> view.blockAdult = on ?: false }
+      Prop("allowedHosts") { view: SquareWebView, hosts: List<String>? ->
+        view.allowedHosts = hosts.orEmpty().map { it.lowercase() }.toSet()
       }
       Prop("textZoom") { view: SquareWebView, percent: Int? -> view.textZoom = percent ?: 100 }
       Prop("active") { view: SquareWebView, active: Boolean? -> view.active = active ?: true }

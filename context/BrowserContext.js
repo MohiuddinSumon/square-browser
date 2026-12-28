@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHistory, appendHistory, loadBookmarks, saveBookmark, saveBookmarks, removeBookmark, isBookmarked, saveUsage, loadUsage, saveTabs, loadTabs, saveActiveTabIndex, loadActiveTabIndex, saveTimerSettings, loadTimerSettings, saveTimerDaily, loadTimerDaily, loadSchedules, saveSchedules, loadBlocking, saveBlocking, loadCommitment, saveCommitment, loadPendingChanges, savePendingChanges } from '../utils/storage';
 import { dayKey, shiftDay } from '../utils/date';
 import { translate, DEFAULT_LANGUAGE, isSupportedLanguage } from '../i18n';
+import { isAdultHost } from '../modules/square-webview';
 import { formatInputUrl, DEFAULT_SEARCH_ENGINE, isSupportedSearchEngine } from '../utils/url';
 import {
   DEFAULT_BLOCKING, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
@@ -17,6 +18,16 @@ import {
 } from '../utils/protection';
 
 const BrowserContext = createContext();
+
+// inspectUrl runs over every open tab on each tab change, so remember the native list's answers.
+const listedHosts = new Map();
+const isListedAdult = (host) => {
+  if (!listedHosts.has(host)) {
+    if (listedHosts.size > 500) listedHosts.clear();
+    listedHosts.set(host, isAdultHost(host));
+  }
+  return listedHosts.get(host);
+};
 
 export const useBrowser = () => {
   const context = useContext(BrowserContext);
@@ -386,9 +397,11 @@ export const BrowserProvider = ({ children }) => {
       setScheduleUntil(scheduleBlockUntil(value));
       await saveSchedules(value);
     } else if (type === 'blocking') {
-      blockingRef.current = value;
-      setBlocking(value);
-      await saveBlocking(value);
+      // A change that waited since an older version may lack newer fields.
+      const next = { ...DEFAULT_BLOCKING, ...value };
+      blockingRef.current = next;
+      setBlocking(next);
+      await saveBlocking(next);
     } else if (type === 'commitment') {
       setCommitment(value);
       await saveCommitment(value);
@@ -464,7 +477,7 @@ export const BrowserProvider = ({ children }) => {
    */
   const inspectUrl = useCallback((url) => {
     const current = blockingRef.current;
-    const blocked = getBlockReason(url, current);
+    const blocked = getBlockReason(url, current, isListedAdult);
     return { blocked, safeUrl: !blocked && current.safeSearch ? enforceSafeSearch(url) : null };
   }, []);
 
@@ -803,12 +816,14 @@ export const BrowserProvider = ({ children }) => {
     setTabs([{ id: Date.now().toString(), url: 'about:blank', canGoBack: false, canGoForward: false }]);
   }, []);
 
-  const updateTabState = useCallback((index, state) => {
+  // By id, not position: a report from a page can arrive after another tab was closed.
+  // Returns the same array when nothing changed, so repeated reports don't re-render the app.
+  const updateTabState = useCallback((id, state) => {
     setTabs(prev => {
+      const index = prev.findIndex((tab) => tab.id === id);
+      if (index < 0 || Object.keys(state).every((key) => prev[index][key] === state[key])) return prev;
       const newTabs = [...prev];
-      if (newTabs[index]) {
-        newTabs[index] = { ...newTabs[index], ...state };
-      }
+      newTabs[index] = { ...prev[index], ...state };
       return newTabs;
     });
   }, []);
@@ -908,8 +923,6 @@ export const BrowserProvider = ({ children }) => {
     setCurrentUrl: (url) => navigateTo(url),
     canGoBack: activeTab.canGoBack,
     canGoForward: activeTab.canGoForward,
-    setCanGoBack: (val) => updateTabState(activeTabIndex, { canGoBack: val }),
-    setCanGoForward: (val) => updateTabState(activeTabIndex, { canGoForward: val }),
     goBack,
     goForward,
     webViewRef,

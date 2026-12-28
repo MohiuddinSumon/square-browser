@@ -16,6 +16,8 @@
  *   blockedHosts: domains whose pages a tapped link may not open (suffix match)
  *   userBlockedHosts: the user's block list; a link there is refused and reported through
  *     onBlockedUrl({ nativeEvent: { url } })
+ *   blockAdult / allowedHosts: also refuse the bundled adult list (links and embedded content),
+ *     except for allowedHosts
  *   textZoom: web page text size in percent
  *   active: false while the tab is hidden. If the page's renderer dies then (Android frees
  *     memory), the page reloads only once the tab is active again
@@ -38,6 +40,11 @@ const NativeView = nativeModule ? requireNativeView('SquareWebView') : null;
 /** True when this build includes the native engine (Android dev/release builds after prebuild). */
 export const isNativeWebViewAvailable = NativeView != null;
 
+/** True when the bundled adult list has this host (always false without the native module). */
+export const isAdultHost = (host, allowed = []) => 
+  // Also false in a dev build made before the list existed.
+  (nativeModule?.isAdultHost ? nativeModule.isAdultHost(host, allowed) : false);
+
 const NO_HOSTS = [];
 
 export const SquareWebView = forwardRef(function SquareWebView(
@@ -59,6 +66,8 @@ export const SquareWebView = forwardRef(function SquareWebView(
     blockedHosts,
     userBlockedHosts,
     onBlockedUrl,
+    blockAdult = false,
+    allowedHosts,
     textZoom = 100,
     active = true,
   },
@@ -86,6 +95,8 @@ export const SquareWebView = forwardRef(function SquareWebView(
       blockedHosts={blockedHosts || NO_HOSTS}
       userBlockedHosts={userBlockedHosts || NO_HOSTS}
       onBlockedUrl={onBlockedUrl}
+      blockAdult={blockAdult}
+      allowedHosts={allowedHosts || NO_HOSTS}
       textZoom={textZoom}
       active={active}
     />
