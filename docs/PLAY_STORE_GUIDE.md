@@ -71,7 +71,8 @@ android/app/build/outputs/bundle/release/app-release.aab
    - Ready to upload: `docs/store/feature-graphic.png`
 
 3. **Screenshots**:
-   - Ready to upload: `docs/store/en-*.png` and `docs/store/bn-*.png` (1080x1920, in order)
+   - Phone: `docs/store/en-*.png` and `docs/store/bn-*.png` (1080x1920, in order)
+   - 7-inch tablet: `docs/store/tablet-7in/` (1080x1920). 10-inch tablet: `docs/store/tablet-10in/` (1440x2560)
    - They show the real screens drawn by the web build. Retake them on a phone if the app looks different there.
    - Upload them together with the release that contains this design, not before.
 
@@ -84,46 +85,52 @@ android/app/build/outputs/bundle/release/app-release.aab
 
 6. **Full description** (4000 characters max). Plain text only: Play shows `**bold**` as asterisks. Don't add keyword lists or hashtags; Play's metadata policy treats them as spam.
    ```
-   SquareBrowser is a free browser with a daily time limit. You choose how long you want to spend online. It counts the minutes, shows where they went, and stops when they are gone.
+   SquareBrowser is an accountability browser for Android. It limits how long you spend online each day, blocks the sites you want to avoid, and keeps an honest record of where you browse. Everything stays on your phone.
 
-   SET A DAILY LIMIT
-   Pick 30 minutes, 1 hour, or any time that suits you. The time left shows beside the address bar.
+   DAILY TIME LIMIT
+   Choose how long you want to browse each day. The time left shows beside the address bar, and the browser stops you when it runs out.
 
    STRICT MODE
    When your time is up, the browser stays locked until midnight. This is on when you set your first limit. Turn it off if you want to be able to ask for 10 more minutes, up to three times a day.
 
-   BLOCK WEBSITES
-   Make your own list of sites to stay away from.
-
    ADULT SITES BLOCKED FROM THE START
    About 950,000 adult sites are blocked using a list stored on your phone. If a page isn't on the list but its words look adult, you get a warning first. SafeSearch is on for Google, Bing, DuckDuckGo, Brave and Yahoo. No filter catches everything, and you can turn both off in Settings.
 
-   SCHEDULES
-   Pause browsing while you sleep, study or pray.
+   BLOCK WEBSITES AND SET SCHEDULES
+   Make your own list of sites to stay away from. Pause browsing while you sleep, study or pray.
 
    HARD TO UNDO
    With the commitment lock, making a limit weaker takes 24 hours, or a PIN that a friend keeps. Making it stricter works right away.
 
-   HISTORY YOU CAN'T DELETE
-   There is no incognito mode and no button to clear history in the app. You can send a weekly summary to someone you trust, whenever you choose.
+   PERMANENT HISTORY
+   Your history can't be deleted inside the app, and there is no incognito mode. Knowing the record is there helps you browse with intention. You can send a weekly summary to someone you trust, whenever you choose.
 
-   PRIVATE
-   Everything stays on your phone. There is no account, no server, no ads and no analytics. The code is open source.
+   SEE WHERE YOUR TIME GOES
+   See how much time you spend on each site, day by day.
 
-   A FULL BROWSER
+   PRIVATE BY DESIGN
+   - No account, no servers, no ads, no analytics and no tracking
+   - Your history and settings stay on your phone
+   - The code is open source, so you can check these claims yourself
+
+   EVERYDAY BROWSING
    - Tabs, bookmarks, downloads and pull to refresh
    - Ads, pop-ups and trackers blocked
    - Audio that keeps playing in the background
-   - Fullscreen video
+   - Fullscreen video with landscape rotation
    - Dark mode for the app and for web pages
+   - Desktop site mode
    - Google, DuckDuckGo, Bing or Brave search
    - Import and export bookmarks, export history
    - English, Bengali, Russian, Polish and German
 
+   WHO IT IS FOR
+   People who want to cut down on screen time, avoid certain sites, build healthier browsing habits, or hold themselves accountable, without handing their data to anyone.
+
    GOOD TO KNOW
    SquareBrowser limits browsing inside SquareBrowser. It doesn't control other browsers or apps. Make it your default browser to get the most from it.
 
-   Questions? Visit https://squarebrowser.com
+   Questions or feedback? Visit https://squarebrowser.com or open an issue on GitHub.
    ```
 
 7. **Bengali listing (bn-BD)**. Have a native speaker read it before publishing.
