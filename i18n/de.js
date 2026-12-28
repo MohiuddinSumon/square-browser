@@ -10,22 +10,44 @@ export default {
     exit: 'Beenden',
     back: 'Zurück',
     ok: 'OK',
+    clear: 'Löschen',
   },
 
   units: { h: ' Std', m: ' Min', s: ' s' },
 
   address: {
     placeholder: 'Adresse eingeben oder suchen',
+    addBookmark: 'Lesezeichen setzen',
+    removeBookmark: 'Lesezeichen entfernen',
+    reload: 'Seite neu laden',
+    timeLeft: 'Heute noch {{time}}',
+  },
+
+  nav: {
+    back: 'Zurück',
+    forward: 'Vorwärts',
+    home: 'Startseite',
+    tabs: { one: 'Tabs, {{count}} offen', other: 'Tabs, {{count}} offen' },
+    settings: 'Einstellungen',
+  },
+
+  error: {
+    title: 'Etwas ist schiefgelaufen',
+    message: 'Dieser Bildschirm konnte nicht angezeigt werden. Verlauf und Einstellungen sind sicher.',
+    retry: 'Nochmal versuchen',
   },
 
   home: {
-    today: 'Heute',
-    visits: 'Besuche',
-    bookmarks: 'Lesezeichen',
+    browsedToday: 'heute gesurft',
+    leftOfLimit: 'Noch {{time}} von {{limit}}',
+    limitUsed: 'Dein Limit von {{limit}} ist aufgebraucht',
+    yesterday: 'Gestern: {{time}}',
+    noLimit: 'Noch kein Tageslimit. Leg fest, wie viel genug ist.',
+    setLimit: 'Tageslimit festlegen',
+    whereTodayWent: 'Wohin die Zeit heute ging',
     quickAccess: 'Schnellzugriff',
     mostVisited: 'Am häufigsten besucht',
     quickAccessEmpty: 'Speichere Seiten als Lesezeichen, dann erscheinen sie hier.',
-    spentToday: 'Du warst heute {{time}} im Browser. Lass es nicht umsonst gewesen sein.',
     siteOptions: 'Optionen für die Seite',
     openCurrentTab: 'Im aktuellen Tab öffnen',
     openNewTab: 'In neuem Tab öffnen',
@@ -71,6 +93,8 @@ export default {
     emptyHint: 'Tippe in der Adressleiste auf das Lesezeichen-Symbol, um Seiten zu speichern',
     removeTitle: 'Lesezeichen entfernen',
     removeMessage: '„{{title}}“ aus den Lesezeichen entfernen?',
+    noMatch: 'Keine passenden Lesezeichen',
+    noMatchHint: 'Versuch es mit einem anderen Wort',
   },
 
   history: {
@@ -85,15 +109,12 @@ export default {
     noMatchHint: 'Ändere die Suche oder die Filter',
     empty: 'Noch kein Verlauf',
     emptyHint: 'Hier erscheinen die Seiten, die du besucht hast',
+    yesterday: 'Gestern',
   },
 
   products: {
     title: 'Produkte',
     subtitle: 'Weitere Projekte entdecken',
-    empty: 'Noch keine Produkte',
-    emptyHint: 'Schau bald wieder vorbei – neue Projekte kommen.',
-    list: 'Produktliste',
-    open: '{{name}} öffnen',
     loveledger: 'Verfolge die Geschichte deiner Beziehung',
     logbook: 'Persönliches Tagebuch und Aufzeichnungen',
     fellowcoder: 'Community und Ressourcen für Entwickler',
@@ -101,7 +122,6 @@ export default {
 
   settings: {
     title: 'Einstellungen',
-    browserSettings: 'Browser',
     language: 'Sprache',
     searchEngine: 'Suchmaschine',
     chooseSearchEngine: 'Suchmaschine wählen',
@@ -127,27 +147,25 @@ export default {
     top: 'Oben',
     bottom: 'Unten',
     autoHideUrlBar: 'Adressleiste ausblenden',
-    dailyTimer: 'Tages-Timer',
     dailyLimit: 'Tägliches Surf-Limit',
     timeLimit: 'Zeitlimit',
     strictMode: 'Strenger Modus',
     strictModeHint: 'Der Browser bleibt bis Mitternacht gesperrt. Das lässt sich nicht umgehen.',
-    quickAccess: 'Schnellzugriff',
     history: 'Verlauf',
     bookmarks: 'Lesezeichen',
     products: 'Produkte',
     aboutLegal: 'Über die App',
     privacy: 'Datenschutz',
     terms: 'Nutzungsbedingungen',
-    aboutText1:
-      'SquareBrowser ist ein mobiler Browser für alle, die ihre digitalen Gewohnheiten wieder selbst in die Hand nehmen wollen. Es gibt keinen Inkognito-Modus und keine versteckten Modi, deshalb bleibt alles, was du online tust, sichtbar.',
-    aboutText2:
-      'Dein Verlauf bleibt für immer gespeichert, und deine Zeit ist kostbar. Jede Minute hier wird aufgezeichnet – für deine eigene Verantwortung.',
-    appName: 'App-Name',
-    version: 'Version',
-    status: 'Status',
-    statusActive: 'Kontrolle aktiv',
     footer: 'SquareBrowser v{{version}} • Ehrliches Surfen',
+    limits: 'Limits & Kontrolle',
+    saved: 'Verlauf & Lesezeichen',
+    browsing: 'Surfen',
+    appearance: 'Darstellung',
+    compatibility: 'Kompatibilität',
+    share: 'SquareBrowser teilen',
+    rate: 'Bei Google Play bewerten',
+    shareMessage: 'Mit SquareBrowser begrenze ich meine Zeit im Netz. Der Verlauf lässt sich nicht löschen und nichts verlässt das Handy: {{url}}',
   },
 
   downloads: {
@@ -301,5 +319,6 @@ export default {
     externalStay: 'Im Browser bleiben',
     externalNoAppTitle: 'Keine App gefunden',
     externalNoAppMessage: 'Keine installierte App kann diesen Link öffnen.',
+    closeTab: 'Tab schließen',
   },
 };

@@ -10,22 +10,44 @@ export default {
     exit: 'বের হন',
     back: 'ফিরে যান',
     ok: 'ঠিক আছে',
+    clear: 'মুছুন',
   },
 
   units: { h: ' ঘ', m: ' মি', s: ' সে' },
 
   address: {
     placeholder: 'ঠিকানা লিখুন বা খুঁজুন',
+    addBookmark: 'বুকমার্ক করুন',
+    removeBookmark: 'বুকমার্ক সরান',
+    reload: 'পেজ রিলোড করুন',
+    timeLeft: 'আজ আর {{time}} বাকি',
+  },
+
+  nav: {
+    back: 'পেছনে',
+    forward: 'সামনে',
+    home: 'হোম',
+    tabs: { one: 'ট্যাব, {{count}}টি খোলা', other: 'ট্যাব, {{count}}টি খোলা' },
+    settings: 'সেটিংস',
+  },
+
+  error: {
+    title: 'কিছু একটা সমস্যা হয়েছে',
+    message: 'এই স্ক্রিনটি দেখানো গেল না। আপনার হিস্ট্রি আর সেটিংস ঠিক আছে।',
+    retry: 'আবার চেষ্টা করুন',
   },
 
   home: {
-    today: 'আজ',
-    visits: 'ভিজিট',
-    bookmarks: 'বুকমার্ক',
+    browsedToday: 'আজ ব্রাউজ করেছেন',
+    leftOfLimit: '{{limit}} সীমার মধ্যে {{time}} বাকি',
+    limitUsed: 'আজকের {{limit}} সীমা শেষ',
+    yesterday: 'গতকাল: {{time}}',
+    noLimit: 'এখনো কোনো দৈনিক সীমা নেই। কতটুকু যথেষ্ট, ঠিক করুন।',
+    setLimit: 'দৈনিক সীমা ঠিক করুন',
+    whereTodayWent: 'আজ সময় কোথায় গেল',
     quickAccess: 'দ্রুত যান',
     mostVisited: 'সবচেয়ে বেশি দেখা',
     quickAccessEmpty: 'কিছু পেজ বুকমার্ক করুন, এখান থেকে সহজে খুলতে পারবেন।',
-    spentToday: 'আজ আপনি {{time}} ব্রাউজ করেছেন। সময়টা কাজে লাগান।',
     siteOptions: 'সাইটের অপশন',
     openCurrentTab: 'এই ট্যাবে খুলুন',
     openNewTab: 'নতুন ট্যাবে খুলুন',
@@ -71,6 +93,8 @@ export default {
     emptyHint: 'পেজ সেভ করতে ঠিকানা বারের বুকমার্ক আইকনে চাপ দিন',
     removeTitle: 'বুকমার্ক মুছবেন?',
     removeMessage: '"{{title}}" বুকমার্ক থেকে মুছে ফেলবেন?',
+    noMatch: 'মিলছে এমন বুকমার্ক নেই',
+    noMatchHint: 'অন্য শব্দ দিয়ে দেখুন',
   },
 
   history: {
@@ -85,15 +109,12 @@ export default {
     noMatchHint: 'অন্যভাবে খুঁজে বা ফিল্টার বদলে দেখুন',
     empty: 'এখনো কোনো হিস্ট্রি নেই',
     emptyHint: 'আপনার ব্রাউজিং হিস্ট্রি এখানে দেখা যাবে',
+    yesterday: 'গতকাল',
   },
 
   products: {
     title: 'আমাদের অ্যাপ',
     subtitle: 'আমাদের অন্য কাজগুলো দেখুন',
-    empty: 'এখনো কিছু নেই',
-    emptyHint: 'শিগগিরই নতুন কিছু আসছে।',
-    list: 'অ্যাপের তালিকা',
-    open: '{{name}} খুলুন',
     loveledger: 'আপনার সম্পর্কের পথচলা লিখে রাখুন',
     logbook: 'নিজের ডায়েরি আর নোট',
     fellowcoder: 'ডেভেলপারদের কমিউনিটি আর রিসোর্স',
@@ -101,7 +122,6 @@ export default {
 
   settings: {
     title: 'সেটিংস',
-    browserSettings: 'ব্রাউজার সেটিংস',
     language: 'ভাষা',
     searchEngine: 'সার্চ ইঞ্জিন',
     chooseSearchEngine: 'সার্চ ইঞ্জিন বেছে নিন',
@@ -127,27 +147,25 @@ export default {
     engineRestart: 'ইঞ্জিন বদলাতে অ্যাপটা আবার চালু করুন',
     newEngineInUse: 'এখন চলছে: নতুন ইঞ্জিন',
     classicEngineInUse: 'এখন চলছে: পুরোনো ইঞ্জিন',
-    dailyTimer: 'দৈনিক টাইমার',
     dailyLimit: 'প্রতিদিনের ব্রাউজিং সীমা',
     timeLimit: 'সময়সীমা',
     strictMode: 'কড়া মোড',
     strictModeHint: 'মাঝরাত পর্যন্ত ব্রাউজার বন্ধ থাকবে — এড়ানো যাবে না।',
-    quickAccess: 'দ্রুত যান',
     history: 'ব্রাউজিং হিস্ট্রি',
     bookmarks: 'বুকমার্ক',
     products: 'আমাদের অ্যাপ',
     aboutLegal: 'তথ্য ও আইনি বিষয়',
     privacy: 'প্রাইভেসি পলিসি',
     terms: 'ব্যবহারের শর্ত',
-    aboutText1:
-      'SquareBrowser তাদের জন্য, যারা নিজের ডিজিটাল অভ্যাসের নিয়ন্ত্রণ ফিরে পেতে চান। এতে কোনো ইনকগনিটো বা লুকানো মোড নেই, তাই আপনার সব অনলাইন কাজ খোলা থাকে।',
-    aboutText2:
-      'আপনার হিস্ট্রি স্থায়ী, আর আপনার সময় দামি। এখানে কাটানো প্রতিটা মিনিট আপনার নিজের জবাবদিহির জন্য রেকর্ড থাকে।',
-    appName: 'অ্যাপের নাম',
-    version: 'ভার্সন',
-    status: 'অবস্থা',
-    statusActive: 'জবাবদিহি চালু',
     footer: 'SquareBrowser v{{version}} • সৎ ব্রাউজিং',
+    limits: 'সীমা ও জবাবদিহি',
+    saved: 'হিস্ট্রি ও বুকমার্ক',
+    browsing: 'ব্রাউজিং',
+    appearance: 'চেহারা',
+    compatibility: 'কম্প্যাটিবিলিটি',
+    share: 'SquareBrowser শেয়ার করুন',
+    rate: 'Google Play-তে রেটিং দিন',
+    shareMessage: 'অনলাইনে সময় কমাতে আমি SquareBrowser ব্যবহার করি। হিস্ট্রি মোছা যায় না, আর কোনো তথ্য ফোনের বাইরে যায় না: {{url}}',
   },
 
   downloads: {
@@ -301,5 +319,6 @@ export default {
     closeAllMessage: 'খোলা সব ট্যাব বন্ধ হয়ে যাবে। আপনার হিস্ট্রি সেভ থাকবে।',
     downloadStarted: '{{name}} ডাউনলোড হচ্ছে',
     downloadFailed: 'এই ফাইলটা এখানে ডাউনলোড করা যাবে না।',
+    closeTab: 'ট্যাব বন্ধ করুন',
   },
 };

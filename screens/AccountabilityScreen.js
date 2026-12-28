@@ -9,11 +9,12 @@
  * utils/protection.js.
  */
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, Switch, Modal, TextInput, Alert, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
+import { Section, Row, Chip, ThemedSwitch } from '../components/SettingsList';
 import { useProtectedChange } from '../components/ProtectionGate';
 import { formatClock, formatLongDate } from '../i18n';
 import {
@@ -21,19 +22,6 @@ import {
 } from '../utils/protection';
 import { buildWeeklySummary } from '../utils/exportData';
 import { loadAllUsage } from '../utils/storage';
-
-const ThemedSwitch = ({ value, onValueChange, theme }) => {
-  const { colors } = theme;
-  return (
-    <Switch
-      value={value}
-      onValueChange={onValueChange}
-      trackColor={{ false: colors.separator, true: colors.accent }}
-      thumbColor="#FFFFFF"
-      ios_backgroundColor={colors.separator}
-    />
-  );
-};
 
 const COMMITMENT_MODES = ['off', 'delay', 'pin'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -53,7 +41,7 @@ const AccountabilityScreen = ({ navigation }) => {
     t,
   } = useBrowser();
   const theme = getTheme(isDarkMode);
-  const { colors, borderRadius, shadows, animation } = theme;
+  const { colors, borderRadius } = theme;
   const [requestChange, protectionGate] = useProtectedChange();
 
   const [editing, setEditing] = useState(null); // schedule being edited, or null
@@ -158,203 +146,122 @@ const AccountabilityScreen = ({ navigation }) => {
       safeSearch: blocking.safeSearch,
       commitmentMode: commitment.mode,
     });
-    Share.share({ message });
+    Share.share({ message }).catch(() => {});
   };
 
-  const hairline = <View style={[styles.hairline, { backgroundColor: colors.separator }]} />;
-  const card = [styles.card, { backgroundColor: colors.surface, borderRadius: borderRadius.md, ...shadows.sm }];
-  const pressRow = ({ pressed }) => [styles.menuItem, pressed && { opacity: animation.pressOpacity }];
-
-  const smallButton = (label, onPress, key) => (
-    <Pressable
-      key={key}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.smallButton,
-        { borderColor: colors.border, backgroundColor: colors.surface },
-        pressed && { transform: [{ scale: animation.pressScale }], opacity: animation.pressOpacity },
-      ]}
-    >
-      <Text style={[styles.smallButtonText, { color: colors.accent }]}>{label}</Text>
-    </Pressable>
-  );
-
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.groupedBackground }]}>
+    <View style={{ flex: 1, backgroundColor: colors.groupedBackground }}>
       <ScreenHeader title={t('accountability.title')} onBack={() => navigation.goBack()} />
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
-        {/* Commitment lock */}
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('commitment.title')}</Text>
-        <View style={card}>
-          {COMMITMENT_MODES.map((mode, index) => {
-            const selected = commitment.mode === mode;
-            return (
-              <View key={mode}>
-                {index > 0 && hairline}
-                <Pressable
-                  style={pressRow}
-                  onPress={() => chooseMode(mode)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                >
-                  <View style={styles.menuItemTextWrap}>
-                    <Text style={[styles.menuItemText, { color: selected ? colors.accent : colors.text }]}>{t('commitment.mode_' + mode)}</Text>
-                    <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('commitment.mode_' + mode + 'Hint')}</Text>
-                  </View>
-                  {selected && <Ionicons name="checkmark" size={20} color={colors.accent} />}
-                </Pressable>
-              </View>
-            );
-          })}
-        </View>
-        <Text style={[styles.footnote, { color: colors.textSecondary }]}>{t('commitment.hint')}</Text>
-
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {pendingChanges.length > 0 && (
-          <>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('commitment.pendingSection')}</Text>
-            <View style={card}>
-              {pendingChanges.map((change, index) => {
-                const when = new Date(change.applyAt);
-                return (
-                  <View key={change.type}>
-                    {index > 0 && hairline}
-                    <View style={styles.menuItem}>
-                      <View style={styles.menuItemTextWrap}>
-                        <Text style={[styles.menuItemText, { color: colors.text }]}>{t('commitment.change_' + change.type)}</Text>
-                        <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>
-                          {t('commitment.pendingApplies', { date: formatLongDate(language, when), time: formatClock(language, when) })}
-                        </Text>
-                      </View>
-                      {smallButton(t('commitment.undo'), () => cancelPendingChange(change.type))}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </>
+          <Section title={t('commitment.pendingSection')}>
+            {pendingChanges.map((change) => {
+              const when = new Date(change.applyAt);
+              return (
+                <Row
+                  key={change.type}
+                  icon="hourglass-outline"
+                  iconColor={colors.warning}
+                  label={t('commitment.change_' + change.type)}
+                  hint={t('commitment.pendingApplies', { date: formatLongDate(language, when), time: formatClock(language, when) })}
+                  right={<Chip label={t('commitment.undo')} onPress={() => cancelPendingChange(change.type)} />}
+                />
+              );
+            })}
+          </Section>
         )}
 
-        {/* Schedules */}
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('schedules.title')}</Text>
-        <View style={card}>
-          {schedules.length === 0 && (
-            <View style={styles.menuItem}>
-              <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('schedules.empty')}</Text>
-            </View>
-          )}
-          {schedules.map((s, index) => (
-            <View key={s.id}>
-              {index > 0 && hairline}
-              <Pressable style={pressRow} onPress={() => setEditing({ ...s, days: [...s.days] })}>
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name="moon-outline" size={22} color={colors.accent} />
-                  <View style={styles.menuItemTextWrap}>
-                    <Text style={[styles.menuItemText, { color: colors.text }]}>{`${formatMinutes(s.start)} – ${formatMinutes(s.end)}`}</Text>
-                    <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{describeDays(s.days)}</Text>
-                  </View>
-                </View>
+        <Section title={t('schedules.title')} footnote={t('schedules.hint')}>
+          {schedules.map((s) => (
+            <Row
+              key={s.id}
+              icon="moon-outline"
+              label={`${formatMinutes(s.start)} – ${formatMinutes(s.end)}`}
+              hint={describeDays(s.days)}
+              onPress={() => setEditing({ ...s, days: [...s.days] })}
+              right={(
                 <ThemedSwitch
+                  label={`${formatMinutes(s.start)} – ${formatMinutes(s.end)}`}
                   value={s.enabled}
                   onValueChange={(enabled) => saveSchedules(schedules.map((x) => (x.id === s.id ? { ...x, enabled } : x)))}
-                  theme={theme}
                 />
-              </Pressable>
-            </View>
+              )}
+            />
           ))}
-          {hairline}
-          <Pressable style={pressRow} onPress={startNewSchedule}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
-              <Text style={[styles.menuItemText, { color: colors.accent }]}>{t('schedules.add')}</Text>
-            </View>
-          </Pressable>
-        </View>
-        <Text style={[styles.footnote, { color: colors.textSecondary }]}>{t('schedules.hint')}</Text>
+          <Row icon="add-circle-outline" label={t('schedules.add')} labelColor={colors.accent} onPress={startNewSchedule} />
+        </Section>
 
-        {/* Blocking */}
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('blocking.title')}</Text>
-        <View style={card}>
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="eye-off-outline" size={22} color={colors.accent} />
-              <View style={styles.menuItemTextWrap}>
-                <Text style={[styles.menuItemText, { color: colors.text }]}>{t('blocking.adult')}</Text>
-                <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('blocking.adultHint')}</Text>
-              </View>
-            </View>
-            <ThemedSwitch value={blocking.adult} onValueChange={(adult) => requestChange('blocking', { ...blocking, adult })} theme={theme} />
-          </View>
-          {hairline}
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="search-outline" size={22} color={colors.accent} />
-              <View style={styles.menuItemTextWrap}>
-                <Text style={[styles.menuItemText, { color: colors.text }]}>{t('blocking.safeSearch')}</Text>
-                <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('blocking.safeSearchHint')}</Text>
-              </View>
-            </View>
-            <ThemedSwitch value={blocking.safeSearch} onValueChange={(safeSearch) => requestChange('blocking', { ...blocking, safeSearch })} theme={theme} />
-          </View>
-        </View>
+        <Section title={t('blocking.title')}>
+          <Row
+            icon="eye-off-outline"
+            label={t('blocking.adult')}
+            hint={t('blocking.adultHint')}
+            switchValue={blocking.adult}
+            onSwitch={(adult) => requestChange('blocking', { ...blocking, adult })}
+          />
+          <Row
+            icon="search-outline"
+            label={t('blocking.safeSearch')}
+            hint={t('blocking.safeSearchHint')}
+            switchValue={blocking.safeSearch}
+            onSwitch={(safeSearch) => requestChange('blocking', { ...blocking, safeSearch })}
+          />
+        </Section>
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('blocking.sites')}</Text>
-        <View style={card}>
-          {blocking.sites.length === 0 && (
-            <View style={styles.menuItem}>
-              <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('blocking.empty')}</Text>
-            </View>
-          )}
-          {blocking.sites.map((site, index) => (
-            <View key={site}>
-              {index > 0 && hairline}
-              <View style={styles.menuItem}>
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name="ban-outline" size={22} color={colors.danger} />
-                  <Text style={[styles.menuItemText, { color: colors.text }]}>{site}</Text>
-                </View>
+        <Section title={t('blocking.sites')}>
+          {blocking.sites.map((site) => (
+            <Row
+              key={site}
+              icon="ban-outline"
+              iconColor={colors.danger}
+              label={site}
+              right={(
                 <Pressable
                   onPress={() => requestChange('blocking', { ...blocking, sites: blocking.sites.filter((d) => d !== site) })}
-                  hitSlop={8}
+                  style={styles.remove}
                   accessibilityRole="button"
-                  accessibilityLabel={t('common.remove')}
+                  accessibilityLabel={`${t('common.remove')}: ${site}`}
                 >
-                  <Ionicons name="close-circle" size={22} color={colors.textTertiary} />
+                  <Ionicons name="close" size={20} color={colors.textTertiary} />
                 </Pressable>
-              </View>
-            </View>
+              )}
+            />
           ))}
-          {hairline}
           <View style={styles.addRow}>
             <TextInput
               value={siteInput}
               onChangeText={setSiteInput}
               placeholder={t('blocking.addPlaceholder')}
               placeholderTextColor={colors.textTertiary}
+              accessibilityLabel={t('blocking.sites')}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
+              returnKeyType="done"
               onSubmitEditing={addSite}
-              style={[styles.addInput, { color: colors.text, borderColor: colors.border, borderRadius: borderRadius.sm }]}
+              style={[styles.addInput, { color: colors.text, backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.sm }]}
             />
-            {smallButton(t('blocking.add'), addSite)}
+            <Chip label={t('blocking.add')} selected={siteInput.trim() !== ''} onPress={addSite} />
           </View>
-        </View>
+        </Section>
 
-        {/* Weekly summary */}
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('summary.title')}</Text>
-        <View style={card}>
-          <Pressable style={pressRow} onPress={sendSummary}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="paper-plane-outline" size={22} color={colors.accent} />
-              <View style={styles.menuItemTextWrap}>
-                <Text style={[styles.menuItemText, { color: colors.text }]}>{t('summary.send')}</Text>
-                <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('summary.sendHint')}</Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-          </Pressable>
-        </View>
+        <Section title={t('commitment.title')} footnote={t('commitment.hint')}>
+          {COMMITMENT_MODES.map((mode) => (
+            <Row
+              key={mode}
+              role="radio"
+              label={t('commitment.mode_' + mode)}
+              hint={t('commitment.mode_' + mode + 'Hint')}
+              selected={commitment.mode === mode}
+              onPress={() => chooseMode(mode)}
+            />
+          ))}
+        </Section>
+
+        <Section title={t('summary.title')}>
+          <Row icon="paper-plane-outline" label={t('summary.send')} hint={t('summary.sendHint')} onPress={sendSummary} />
+        </Section>
       </ScrollView>
 
       {/* Schedule editor */}
@@ -364,36 +271,36 @@ const AccountabilityScreen = ({ navigation }) => {
             <View style={[styles.sheet, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
               <Text style={[styles.sheetTitle, { color: colors.text }]}>{t(editing.id ? 'schedules.edit' : 'schedules.add')}</Text>
               {['start', 'end'].map((field) => (
-                <View key={field} style={styles.timeRow}>
-                  <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>{t('schedules.' + field)}</Text>
-                  {smallButton('−1' + t('units.h'), () => shiftTime(field, -60))}
-                  {smallButton('−5' + t('units.m'), () => shiftTime(field, -5))}
-                  <Text style={[styles.timeValue, { color: colors.text }]}>{formatMinutes(editing[field])}</Text>
-                  {smallButton('+5' + t('units.m'), () => shiftTime(field, 5))}
-                  {smallButton('+1' + t('units.h'), () => shiftTime(field, 60))}
+                <View key={field}>
+                  <View style={styles.timeHeader}>
+                    <Text style={[styles.sheetText, { color: colors.textSecondary }]}>{t('schedules.' + field)}</Text>
+                    <Text style={[styles.timeValue, { color: colors.text }]} accessibilityLiveRegion="polite">
+                      {formatMinutes(editing[field])}
+                    </Text>
+                  </View>
+                  <View style={styles.timeRow}>
+                    {[[-60, '−1', 'h'], [-5, '−5', 'm'], [5, '+5', 'm'], [60, '+1', 'h']].map(([minutes, sign, unit]) => (
+                      <Chip
+                        key={minutes}
+                        flex
+                        label={sign + t('units.' + unit)}
+                        accessibilityLabel={`${t('schedules.' + field)} ${sign}${t('units.' + unit)}`}
+                        onPress={() => shiftTime(field, minutes)}
+                      />
+                    ))}
+                  </View>
                 </View>
               ))}
               <View style={styles.dayRow}>
-                {ALL_DAYS.map((day) => {
-                  const on = editing.days.includes(day);
-                  return (
-                    <Pressable
-                      key={day}
-                      onPress={() => toggleDay(day)}
-                      style={[styles.dayChip, { backgroundColor: on ? colors.accent : colors.surfaceAlt }]}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                    >
-                      <Text style={[styles.dayChipText, { color: on ? colors.textOnPrimary : colors.textSecondary }]}>{dayNames[day]}</Text>
-                    </Pressable>
-                  );
-                })}
+                {ALL_DAYS.map((day) => (
+                  <Chip key={day} role="checkbox" label={dayNames[day]} selected={editing.days.includes(day)} onPress={() => toggleDay(day)} />
+                ))}
               </View>
               <View style={styles.sheetButtons}>
-                {editing.id && smallButton(t('schedules.delete'), deleteEditing, 'delete')}
+                {editing.id && <Chip danger label={t('schedules.delete')} onPress={deleteEditing} />}
                 <View style={{ flex: 1 }} />
-                {smallButton(t('common.cancel'), () => setEditing(null), 'cancel')}
-                {smallButton(t('schedules.save'), saveEditing, 'save')}
+                <Chip label={t('common.cancel')} onPress={() => setEditing(null)} />
+                <Chip selected label={t('schedules.save')} onPress={saveEditing} />
               </View>
             </View>
           )}
@@ -406,7 +313,7 @@ const AccountabilityScreen = ({ navigation }) => {
           {pinSetup && (
             <View style={[styles.sheet, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
               <Text style={[styles.sheetTitle, { color: colors.text }]}>{t('commitment.setPinTitle')}</Text>
-              <Text style={[styles.menuItemSubtext, { color: colors.textSecondary }]}>{t('commitment.setPinMessage')}</Text>
+              <Text style={[styles.sheetText, { color: colors.textSecondary }]}>{t('commitment.setPinMessage')}</Text>
               {['pin', 'confirm'].map((field) => (
                 <TextInput
                   key={field}
@@ -420,11 +327,11 @@ const AccountabilityScreen = ({ navigation }) => {
                   style={[styles.pinInput, { color: colors.text, borderColor: colors.border, borderRadius: borderRadius.sm }]}
                 />
               ))}
-              {pinSetup.error && <Text style={[styles.menuItemSubtext, { color: colors.danger }]}>{pinSetup.error}</Text>}
+              {pinSetup.error && <Text style={[styles.sheetText, { color: colors.danger }]}>{pinSetup.error}</Text>}
               <View style={styles.sheetButtons}>
                 <View style={{ flex: 1 }} />
-                {smallButton(t('common.cancel'), () => setPinSetup(null), 'cancel')}
-                {smallButton(t('schedules.save'), savePin, 'save')}
+                <Chip label={t('common.cancel')} onPress={() => setPinSetup(null)} />
+                <Chip selected label={t('schedules.save')} onPress={savePin} />
               </View>
             </View>
           )}
@@ -432,159 +339,24 @@ const AccountabilityScreen = ({ navigation }) => {
       </Modal>
 
       {protectionGate}
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
-    paddingBottom: 40,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginTop: 24,
-    marginBottom: 8,
-    paddingHorizontal: 20,
-  },
-  footnote: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: -12,
-    marginBottom: 8,
-    paddingHorizontal: 20,
-  },
-  card: {
-    marginHorizontal: 16,
-    marginBottom: 20,
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    minHeight: 44,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  menuItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flexShrink: 1,
-  },
-  menuItemTextWrap: {
-    flexShrink: 1,
-  },
-  menuItemText: {
-    fontSize: 17,
-    flexShrink: 1,
-  },
-  menuItemSubtext: {
-    fontSize: 13,
-    marginTop: 2,
-    lineHeight: 17,
-  },
-  hairline: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 16,
-  },
-  smallButton: {
-    flexShrink: 0,
-    minHeight: 36,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smallButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-  },
-  addInput: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    fontSize: 16,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  sheet: {
-    padding: 16,
-    gap: 12,
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    flexWrap: 'wrap',
-  },
-  timeLabel: {
-    width: '100%',
-    fontSize: 14,
-  },
-  timeValue: {
-    fontSize: 20,
-    fontWeight: '600',
-    minWidth: 64,
-    textAlign: 'center',
-  },
-  dayRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  dayChip: {
-    minWidth: 40,
-    minHeight: 36,
-    paddingHorizontal: 8,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  sheetButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  pinInput: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    fontSize: 20,
-    textAlign: 'center',
-    letterSpacing: 4,
-  },
+  remove: { width: 48, height: 48, marginRight: -12, marginVertical: -10, alignItems: 'center', justifyContent: 'center' },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
+  addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 14, fontSize: 16 },
+  overlay: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
+  sheet: { padding: 20, gap: 16 },
+  sheetTitle: { fontSize: 20, fontWeight: '600' },
+  sheetText: { fontSize: 15, lineHeight: 21 },
+  timeHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 },
+  timeRow: { flexDirection: 'row', gap: 6 },
+  timeValue: { fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sheetButtons: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  pinInput: { minHeight: 52, paddingHorizontal: 14, borderWidth: 1, fontSize: 20, textAlign: 'center', letterSpacing: 4 },
 });
 
 export default AccountabilityScreen;

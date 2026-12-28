@@ -9,93 +9,71 @@
  * values, so light/dark never drift out of sync and future accent
  * customization is a one-file change.
  *
- * DESIGN LANGUAGE: Apple / iOS HIG. This browser should feel like a first-party
- * Apple app. Colors follow the iOS system palettes exactly:
- *   - Light background #F2F2F7 (systemGroupedBackground), cards #FFFFFF.
- *   - Dark background #000000, cards #1C1C1E (secondarySystemGroupedBackground).
- *   - Accent is iOS blue #007AFF in BOTH themes (systemBlue).
- *   - Destructive is systemRed #FF3B30.
- *   - Separators: rgba(60,60,67,0.29) light / rgba(84,84,88,0.6) dark.
- *   - Text: #000 / #FFF primary, secondary ~60% opacity, tertiary ~30%.
+ * COLOR: the accent comes from the app icon: its navy in light mode, its teal in dark mode.
+ * Neutrals follow the platform greys. Every text color is at least 4.5:1 on `surface` and
+ * `groupedBackground` (npm run check:theme), so don't use translucent greys for text.
  *
  * Dependency-free: plain JS objects with RN-compatible values only. No new
  * dependencies, no reanimated, no gesture-handler, no expo-blur.
  */
 
-// iOS systemBlue — identical in both themes per HIG.
-const ACCENT = '#007AFF';
-
-// iOS system colors (semantic, mode-independent).
-const SYSTEM_RED = '#FF3B30';
-const SYSTEM_GREEN = '#34C759';
-const SYSTEM_ORANGE = '#FF9500';
-const SYSTEM_YELLOW = '#FFCC00';
-
 const palettes = {
   light: {
-    // Surfaces (lowest → highest elevation), per iOS system palettes.
-    groupedBackground: '#F2F2F7', // systemGroupedBackground — screen base
-    background: '#F2F2F7',        // alias for groupedBackground
-    surface: '#FFFFFF',           // secondarySystemGroupedBackground — cards, sheets, bars
-    surfaceAlt: '#F2F2F7',        // tertiary fill — chips, pressed fills, section wells
-    surfaceRaised: '#FFFFFF',     // elevated cards / modals
-    headerBackground: 'rgba(242,242,247,0.92)', // translucent header (no BlurView)
-    tabBarBackground: 'rgba(242,242,247,0.92)', // translucent bottom bar
-    // Text (iOS label colors).
-    text: '#000000',
-    textSecondary: 'rgba(60,60,67,0.6)', // secondaryLabel ~60%
-    textTertiary: 'rgba(60,60,67,0.3)',  // tertiaryLabel ~30%
-    textOnPrimary: '#FFFFFF',
-    // Accent.
-    accent: ACCENT,
-    accentSoft: 'rgba(0,122,255,0.12)', // tinted fill for active/pressed accent states
-    // Semantic.
-    success: SYSTEM_GREEN,
-    warning: SYSTEM_ORANGE,
-    danger: SYSTEM_RED,
-    dangerSoft: 'rgba(255,59,48,0.12)', // tinted fill for destructive pressed states
-    // Borders / separators (iOS separator colors).
-    border: 'rgba(60,60,67,0.29)',   // separator
-    separator: 'rgba(60,60,67,0.29)',// alias for border
-    borderStrong: 'rgba(60,60,67,0.4)',
-    // Overlays / scrim.
-    scrim: 'rgba(0,0,0,0.4)',        // modal / sheet background scrim
-    overlay: 'rgba(0,0,0,0.4)',      // alias for scrim
+    // Surfaces (lowest to highest elevation).
+    groupedBackground: '#F2F2F7', // screen base
+    background: '#F2F2F7',
+    surface: '#FFFFFF',           // cards, sheets, bars
+    surfaceAlt: '#EBEBF2',        // chips, search fields, wells
+    surfaceRaised: '#FFFFFF',
+    headerBackground: '#F2F2F7',
+    tabBarBackground: '#F2F2F7',
+    // Text.
+    text: '#111114',
+    textSecondary: '#55555C',
+    textTertiary: '#66666E',      // times, placeholders, chevrons
+    textOnPrimary: '#FFFFFF',     // on accent fills
+    // Accent (icon navy).
+    accent: '#0D47A1',
+    accentSoft: '#DFE8F6',
+    // Semantic, dark enough to be read as text.
+    success: '#1B7A3A',
+    warning: '#9A4B00',
+    danger: '#C5221B',
+    dangerSoft: '#FBE4E2',
+    border: '#C9C9D0',
+    separator: '#DCDCE2',
+    borderStrong: '#A5A5AE',
+    scrim: 'rgba(0,0,0,0.45)',
+    overlay: 'rgba(0,0,0,0.45)',
     overlayLight: 'rgba(0,0,0,0.2)',
-    // Bookmark / misc.
-    bookmark: '#FF9500',             // warm amber bookmark icon
+    bookmark: '#9A4B00',
   },
   dark: {
-    groupedBackground: '#000000',    // systemGroupedBackground — screen base
-    background: '#000000',           // alias for groupedBackground
-    surface: '#1C1C1E',              // secondarySystemGroupedBackground — cards, sheets, bars
-    surfaceAlt: '#2C2C2E',           // tertiary fill — chips, pressed fills, section wells
-    surfaceRaised: '#2C2C2E',        // elevated cards / modals
-    headerBackground: 'rgba(0,0,0,0.92)',      // translucent header (no BlurView)
-    tabBarBackground: 'rgba(0,0,0,0.92)',      // translucent bottom bar
-    // Text (iOS label colors).
-    text: '#FFFFFF',
-    textSecondary: 'rgba(235,235,245,0.6)', // secondaryLabel ~60%
-    textTertiary: 'rgba(235,235,245,0.3)',  // tertiaryLabel ~30%
-    textOnPrimary: '#FFFFFF',
-    // Accent.
-    accent: ACCENT,                  // iOS blue stays #007AFF in dark too
-    accentSoft: 'rgba(0,122,255,0.24)',
-    // Semantic.
-    success: SYSTEM_GREEN,
-    warning: SYSTEM_ORANGE,
-    danger: SYSTEM_RED,
-    dangerSoft: 'rgba(255,59,48,0.24)',
-    // Borders / separators (iOS separator colors).
-    border: 'rgba(84,84,88,0.6)',    // separator
-    separator: 'rgba(84,84,88,0.6)', // alias for border
-    borderStrong: 'rgba(84,84,88,0.8)',
-    // Overlays / scrim.
-    scrim: 'rgba(0,0,0,0.4)',        // modal / sheet background scrim
-    overlay: 'rgba(0,0,0,0.4)',      // alias for scrim
+    groupedBackground: '#000000',
+    background: '#000000',
+    surface: '#1C1C1E',
+    surfaceAlt: '#2C2C2E',
+    surfaceRaised: '#2C2C2E',
+    headerBackground: '#000000',
+    tabBarBackground: '#000000',
+    text: '#F5F5F7',
+    textSecondary: '#B4B4BC',
+    textTertiary: '#A0A0A9',
+    textOnPrimary: '#00262B',
+    // Accent (icon teal).
+    accent: '#4DD0E1',
+    accentSoft: '#12393F',
+    success: '#4CD07D',
+    warning: '#FFB04D',
+    danger: '#FF8078',
+    dangerSoft: '#4A1F1C',
+    border: '#48484D',
+    separator: '#38383C',
+    borderStrong: '#66666E',
+    scrim: 'rgba(0,0,0,0.6)',
+    overlay: 'rgba(0,0,0,0.6)',
     overlayLight: 'rgba(0,0,0,0.25)',
-    // Bookmark / misc.
-    bookmark: '#FFB340',             // muted gold bookmark icon for dark
+    bookmark: '#FFB04D',
   },
 };
 
@@ -108,10 +86,9 @@ const spacing = {
   xxl: 32,
 };
 
-// iOS sheet / grouped-card corner radius is 10pt (NOT 20-30).
 const borderRadius = {
   sm: 8,
-  md: 10,   // iOS grouped cards / sheets
+  md: 12,   // grouped cards / dialogs
   lg: 16,
   xl: 20,
   pill: 999,
@@ -185,15 +162,15 @@ const iosSheet = {
   grabHandleWidth: 36,
   grabHandleHeight: 5,
   grabHandleRadius: 2.5,
-  sheetRadius: 10,
+  sheetRadius: 16,
   maxHeightRatio: 0.85, // cap sheet height at 85% of screen
 };
 
-// Minimum touch target per Apple HIG (44pt).
+// Minimum touch target: 48dp per Material (Apple asks for 44pt).
 const touchTarget = {
-  min: 44,
-  minIcon: 44,
-  minRow: 44,
+  min: 48,
+  minIcon: 48,
+  minRow: 48,
 };
 
 export const getTheme = (isDarkMode) => {

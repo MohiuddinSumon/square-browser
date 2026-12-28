@@ -4,7 +4,7 @@
  * TermsOfServiceScreen.js - Terms of service (legal) screen
  */
 import React from 'react';
-import { ScrollView, Text, StyleSheet, View, SafeAreaView } from 'react-native';
+import { View, ScrollView, Text, StyleSheet } from 'react-native';
 import { useBrowser } from '../context/BrowserContext';
 import { getTheme } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
@@ -34,22 +34,14 @@ const TermsOfServiceScreen = ({ navigation }) => {
   ];
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.groupedBackground }]}>
+    <View style={[styles.safeArea, { backgroundColor: colors.groupedBackground }]}>
       <ScreenHeader title={t('settings.terms')} onBack={() => navigation.goBack()} />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={[styles.title, { color: colors.text }]}>Terms of Service</Text>
         <Text style={[styles.date, { color: colors.textSecondary }]}>Last Updated: January 4, 2026</Text>
 
         {sections.map((section, index) => (
-          <View
-            key={index}
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderRadius: theme.borderRadius.md },
-              theme.shadows.sm,
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: colors.accent }]}>{section.title}</Text>
+          <View key={index} style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{section.title}</Text>
             <Text style={[styles.text, { color: colors.text }]}>{section.body}</Text>
           </View>
         ))}
@@ -58,7 +50,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
           This app is a tool for self-discipline. Use it wisely.
         </Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -66,14 +58,10 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 10 },
   date: { fontSize: 14, marginBottom: 20 },
-  card: {
-    padding: 20,
-    marginBottom: 20,
-  },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
-  text: { fontSize: 17, lineHeight: 24 },
-  footer: { marginTop: 10, fontSize: 14, fontStyle: 'italic', textAlign: 'center' },
+  section: { marginBottom: 24 },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '600', marginBottom: 6 },
+  text: { fontSize: 16, lineHeight: 25 },
+  footer: { fontSize: 14, lineHeight: 20 },
 });
 export default TermsOfServiceScreen;

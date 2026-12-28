@@ -5,7 +5,7 @@
  * Handles tab management, WebView rendering, and navigation
  */
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, RefreshControl, ScrollView, Modal, Text, TouchableOpacity, FlatList, BackHandler, Alert, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, PanResponder, Pressable, ToastAndroid } from 'react-native';
+import { View, StyleSheet, Platform, KeyboardAvoidingView, SafeAreaView, StatusBar, Modal, Text, TouchableOpacity, FlatList, BackHandler, Alert, Animated, Keyboard, Share, Linking, PermissionsAndroid, Dimensions, PanResponder, Pressable, ToastAndroid } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
 import AddressBar from '../components/AddressBar';
+import SiteIcon from '../components/SiteIcon';
 import HomeScreen from '../components/HomeScreen';
 import {
   attachToWebView,
@@ -29,6 +30,7 @@ import { SquareWebView, isNativeWebViewAvailable } from '../modules/square-webvi
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
 import { ADULT_DOMAINS } from '../utils/adultDomains';
+import { hostOf } from '../utils/url';
 
 /**
  * Bot-detection bypass script injected BEFORE page content loads.
@@ -1105,7 +1107,7 @@ true;
           so Cloudflare challenge pages remain visible and interactive during load */}
       {isLoading && (
         <View style={styles.progressBarTrack} pointerEvents="none">
-          <View style={[styles.progressBarFill, { width: `${Math.round(loadProgress * 100)}%` }]} />
+          <View style={[styles.progressBarFill, { backgroundColor: theme.colors.accent, width: `${Math.round(loadProgress * 100)}%` }]} />
         </View>
       )}
       {usePullScript && <PullIndicator pull={pullDistance} refreshing={pullRefreshing} theme={theme} />}
@@ -1373,14 +1375,18 @@ const BrowserScreen = ({ navigation }) => {
 
   // Navigation State Handler (Multi-tab aware)
   const handleTabUpdate = useCallback((navState, index) => {
+    // The title is what the tab switcher shows. Some reports leave it empty while loading.
+    const title = navState.title || (navState.url === tabs[index].url ? tabs[index].title : '');
     if (navState.url !== tabs[index].url ||
+        title !== tabs[index].title ||
         navState.canGoBack !== tabs[index].canGoBack ||
         navState.canGoForward !== tabs[index].canGoForward) {
 
       updateTabState(index, {
         canGoBack: navState.canGoBack,
         canGoForward: navState.canGoForward,
-        url: navState.url
+        url: navState.url,
+        title,
       });
     }
   }, [tabs, updateTabState]);
@@ -1576,13 +1582,21 @@ const BrowserScreen = ({ navigation }) => {
         )}
 
         {/* Render Content */}
-        <Animated.View style={{ flex: 1, paddingTop: contentPadding }}>
+        <Animated.View
+          style={{
+            flex: 1,
+            paddingTop: contentPadding,
+            // A fixed bottom bar used to cover the last lines of every page. With auto-hide on
+            // it slides away instead, so pages keep the full height.
+            paddingBottom: urlBarPosition === 'bottom' && !autoHideNavBar && currentUrl !== 'about:blank' ? URL_BAR_HEIGHT : 0,
+          }}
+        >
           {tabs.map((tab, index) => {
             const isActive = index === activeTabIndex;
 
             // 1. If it's about:blank and active: Show HomeScreen
             if (tab.url === 'about:blank') {
-              if (isActive) return <HomeScreen key={tab.id} />;
+              if (isActive) return <HomeScreen key={tab.id} bottomInset={urlBarPosition === 'bottom' ? URL_BAR_HEIGHT : 0} />;
               return null; // Don't persist blank tabs
             }
 
@@ -1706,9 +1720,9 @@ const ExitModal = ({ visible, onClose, onConfirm, theme, dontAskAgain, setDontAs
   const { colors, borderRadius, animation } = theme;
   const { t } = useBrowser();
   return (
-    <Modal visible={visible} transparent={true} animationType="fade">
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
       <View style={[styles.modalOverlay, { justifyContent: 'center', backgroundColor: colors.scrim }]}>
-        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
+        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
           <Text style={[styles.confirmTitle, { color: colors.text }]}>{t('browser.exitTitle')}</Text>
           <Text style={[styles.confirmText, { color: colors.textSecondary }]}>
             {t('browser.exitMessage')}
@@ -1717,6 +1731,8 @@ const ExitModal = ({ visible, onClose, onConfirm, theme, dontAskAgain, setDontAs
           <Pressable
             style={({ pressed }) => [styles.checkboxContainer, pressed && { opacity: animation.pressOpacity }]}
             onPress={() => setDontAskAgain(!dontAskAgain)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: dontAskAgain }}
           >
             <View style={[styles.checkbox, { borderColor: colors.accent }, dontAskAgain && { backgroundColor: colors.accent }]}>
               {dontAskAgain && <Ionicons name="checkmark" size={16} color={colors.textOnPrimary} />}
@@ -1734,7 +1750,7 @@ const ExitModal = ({ visible, onClose, onConfirm, theme, dontAskAgain, setDontAs
               ]}
               onPress={onClose}
             >
-              <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>{t('common.cancel')}</Text>
+              <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t('common.cancel')}</Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [
@@ -1800,15 +1816,6 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
     },
   }), [onClose, translateY, animation]);
 
-  const getTabTitle = (url) => {
-    if (url === 'about:blank') return t('browser.homeTab');
-    try {
-      return new URL(url).hostname.replace('www.', '');
-    } catch {
-      return url;
-    }
-  };
-
   const handleCloseTab = (index) => {
     if (processingIndex !== null) return; // Prevent multiple rapid clicks
     setProcessingIndex(index);
@@ -1867,7 +1874,7 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
 
   return (
     <Modal visible={mounted} transparent={true} animationType="none" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: colors.scrim }]}>
+      <View style={styles.sheetOverlay}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: scrimOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
@@ -1905,6 +1912,8 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
                 style={({ pressed }) => [styles.sheetCloseButton, pressed && { opacity: animation.pressOpacity }]}
                 onPress={onClose}
                 hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('nav.back')}
               >
                 <Ionicons name="close" size={22} color={colors.text} />
               </Pressable>
@@ -1937,20 +1946,29 @@ const TabSwitcher = ({ visible, onClose, theme }) => {
                   accessibilityState={{ selected: activeTabIndex === index }}
                 >
                   <View style={styles.tabInfoCompact}>
-                    <Ionicons name="globe" size={16} color={activeTabIndex === index ? colors.accent : colors.textSecondary} />
-                    <Text style={[styles.tabTitleCompact, { color: colors.text }]} numberOfLines={1}>
-                      {getTabTitle(item.url)}
-                    </Text>
+                    {item.url === 'about:blank'
+                      ? <View style={styles.tabHomeIcon}><Ionicons name="home-outline" size={20} color={colors.textSecondary} /></View>
+                      : <SiteIcon url={item.url} size={32} />}
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.tabTitleCompact, { color: colors.text }]} numberOfLines={1}>
+                        {item.url === 'about:blank' ? t('browser.homeTab') : item.title || hostOf(item.url)}
+                      </Text>
+                      {item.url !== 'about:blank' && (
+                        <Text style={[styles.tabHost, { color: colors.textSecondary }]} numberOfLines={1}>{hostOf(item.url)}</Text>
+                      )}
+                    </View>
                   </View>
                   <Pressable
                     style={({ pressed }) => [
                       styles.closeTabButtonCompact,
                       processingIndex === index && { opacity: 0.5 },
-                      pressed && { backgroundColor: colors.dangerSoft },
+                      pressed && { opacity: animation.pressOpacity },
                     ]}
                     onPress={() => handleCloseTab(index)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('browser.closeTab')}: ${item.url === 'about:blank' ? t('browser.homeTab') : item.title || hostOf(item.url)}`}
                   >
-                    <Ionicons name="close" size={18} color={colors.danger} />
+                    <Ionicons name="close" size={20} color={colors.textSecondary} />
                   </Pressable>
                 </Pressable>
               )}
@@ -1994,21 +2012,20 @@ const TimerSoftOverlay = ({ visible, onExtend, extensionMs, theme }) => {
   return (
     <Modal visible={visible} transparent={true} animationType="fade">
       <View style={[styles.modalOverlay, { justifyContent: 'center', backgroundColor: colors.scrim }]}>
-        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.md }]}>
-          <Ionicons name="timer-outline" size={48} color={colors.warning} style={{ marginBottom: spacing.md }} />
+        <View style={[styles.confirmModal, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
           <Text style={[styles.confirmTitle, { color: colors.text }]}>{t('browser.limitReached')}</Text>
-          <Text style={[styles.confirmText, { color: colors.textSecondary }]}>
+          <Text style={[styles.confirmText, { color: colors.textSecondary, marginBottom: 0 }]}>
             {canExtend
               ? t('browser.limitCanExtend', { count: remaining })
               : t('browser.limitNoExtensions')}
           </Text>
           {canExtend && (
             <TouchableOpacity
-              style={[styles.extendButton, { backgroundColor: colors.warning, borderRadius: borderRadius.md, marginTop: spacing.lg }]}
+              style={[styles.extendButton, { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.md, marginTop: spacing.xl }]}
               onPress={onExtend}
               activeOpacity={0.7}
             >
-              <Text style={[styles.extendButtonText, { color: colors.textOnPrimary }]}>{t('browser.extendButton')}</Text>
+              <Text style={[styles.extendButtonText, { color: colors.text }]}>{t('browser.extendButton')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -2045,13 +2062,13 @@ const TimerStrictWall = ({ visible, theme }) => {
   return (
     <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={() => {}}>
       <View style={[styles.timerWall, { backgroundColor: colors.groupedBackground }]}>
-        <Ionicons name="lock-closed" size={64} color={colors.danger} />
+        <Ionicons name="lock-closed" size={40} color={colors.accent} />
         <Text style={[styles.timerWallTitle, { color: colors.text }]}>{t('browser.limitReached')}</Text>
         <Text style={[styles.timerWallSubtext, { color: colors.textSecondary }]}>
           {t('browser.strictWall')}
         </Text>
-        <Text style={[styles.timerWallCountdown, { color: colors.danger }]}>{countdown}</Text>
-        <Text style={[styles.timerWallUntil, { color: colors.textTertiary }]}>{t('browser.untilMidnight')}</Text>
+        <Text style={[styles.timerWallCountdown, { color: colors.text }]}>{countdown}</Text>
+        <Text style={[styles.timerWallUntil, { color: colors.textSecondary }]}>{t('browser.untilMidnight')}</Text>
       </View>
     </Modal>
   );
@@ -2078,12 +2095,12 @@ const ScheduleWall = ({ visible, until, onOpenSettings, language, theme }) => {
   return (
     <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={() => {}}>
       <View style={[styles.timerWall, { backgroundColor: colors.groupedBackground }]}>
-        <Ionicons name="moon" size={64} color={colors.accent} />
+        <Ionicons name="moon" size={40} color={colors.accent} />
         <Text style={[styles.timerWallTitle, { color: colors.text }]}>{t('schedules.wallTitle')}</Text>
         <Text style={[styles.timerWallSubtext, { color: colors.textSecondary }]}>
           {t('schedules.wallMessage', { time: formatClock(language, until) })}
         </Text>
-        <Text style={[styles.timerWallCountdown, { color: colors.accent }]}>{countdown}</Text>
+        <Text style={[styles.timerWallCountdown, { color: colors.text }]}>{countdown}</Text>
         {onOpenSettings && (
           <TouchableOpacity
             style={[styles.extendButton, { backgroundColor: colors.surface, borderRadius: borderRadius.md, marginTop: spacing.lg }]}
@@ -2111,6 +2128,7 @@ const LinkContextMenu = ({
 }) => {
   const displayUrl = url.length > 50 ? url.substring(0, 47) + '...' : url;
   const { t } = useBrowser();
+  const insets = useSafeAreaInsets();
   const { colors, spacing, animation, iosSheet, typography } = theme;
   const translateY = useRef(new Animated.Value(0)).current;
   const scrimOpacity = useRef(new Animated.Value(0)).current;
@@ -2160,7 +2178,7 @@ const LinkContextMenu = ({
 
   return (
     <Modal visible={mounted} transparent={true} animationType="none" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: colors.scrim }]}>
+      <View style={styles.sheetOverlay}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: scrimOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
@@ -2171,7 +2189,7 @@ const LinkContextMenu = ({
               backgroundColor: colors.surface,
               borderTopLeftRadius: iosSheet.sheetRadius,
               borderTopRightRadius: iosSheet.sheetRadius,
-              paddingBottom: spacing.xl,
+              paddingBottom: spacing.lg + insets.bottom,
               transform: [{ translateY }],
             },
           ]}
@@ -2300,17 +2318,6 @@ const styles = StyleSheet.create({
   },
   progressBarFill: {
     height: 3,
-    backgroundColor: '#2196F3',
-  },
-  loadingContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff',
   },
   // Cloudflare challenge info banner
   cfBanner: {
@@ -2344,6 +2351,11 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  // The scrim behind sheets is animated separately, so this one stays clear.
+  sheetOverlay: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -2393,33 +2405,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
+    minHeight: 60,
+    paddingLeft: 14,
+    paddingRight: 4,
+    paddingVertical: 6,
+    borderRadius: 12,
     marginBottom: 8,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   tabInfoCompact: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     flex: 1,
+  },
+  tabHomeIcon: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabTitleCompact: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginLeft: 10,
-    flex: 1,
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  tabHost: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   closeTabButtonCompact: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: 48,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
   },
   newTabButtonCompact: {
     flexDirection: 'row',
-    padding: 12,
-    borderRadius: 10,
+    minHeight: 48,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
@@ -2427,7 +2451,7 @@ const styles = StyleSheet.create({
   },
   newTabButtonTextCompact: {
     fontWeight: '600',
-    fontSize: 14,
+    fontSize: 16,
   },
   emptyState: {
     paddingVertical: 48,
@@ -2542,25 +2566,20 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   timerWallSubtext: {
-    fontSize: 15,
+    fontSize: 16,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 24,
     marginBottom: 40,
   },
   timerWallCountdown: {
     fontSize: 52,
     fontWeight: 'bold',
     fontVariant: ['tabular-nums'],
-    letterSpacing: 2,
+    letterSpacing: -1,
   },
   timerWallUntil: {
-    fontSize: 13,
-    marginTop: 8,
-  },
-  contextMenuOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    fontSize: 16,
+    marginTop: 4,
   },
   contextMenuSheet: {
     paddingBottom: 24,

@@ -10,22 +10,44 @@ export default {
     exit: 'Wyjdź',
     back: 'Wstecz',
     ok: 'OK',
+    clear: 'Wyczyść',
   },
 
   units: { h: ' godz.', m: ' min', s: ' s' },
 
   address: {
     placeholder: 'Wpisz adres lub szukaj',
+    addBookmark: 'Dodaj zakładkę',
+    removeBookmark: 'Usuń zakładkę',
+    reload: 'Odśwież stronę',
+    timeLeft: 'Na dziś zostało {{time}}',
+  },
+
+  nav: {
+    back: 'Wstecz',
+    forward: 'Dalej',
+    home: 'Strona główna',
+    tabs: { one: 'Karty: {{count}} otwarta', few: 'Karty: {{count}} otwarte', many: 'Karty: {{count}} otwartych', other: 'Karty: {{count}} otwartych' },
+    settings: 'Ustawienia',
+  },
+
+  error: {
+    title: 'Coś poszło nie tak',
+    message: 'Nie udało się pokazać tego ekranu. Historia i ustawienia są bezpieczne.',
+    retry: 'Spróbuj ponownie',
   },
 
   home: {
-    today: 'Dziś',
-    visits: 'Wizyty',
-    bookmarks: 'Zakładki',
+    browsedToday: 'w przeglądarce dzisiaj',
+    leftOfLimit: 'Zostało {{time}} z {{limit}}',
+    limitUsed: 'Limit {{limit}} wykorzystany',
+    yesterday: 'Wczoraj: {{time}}',
+    noLimit: 'Nie masz jeszcze dziennego limitu. Zdecyduj, ile wystarczy.',
+    setLimit: 'Ustaw dzienny limit',
+    whereTodayWent: 'Na co poszedł dzień',
     quickAccess: 'Szybki dostęp',
     mostVisited: 'Najczęściej odwiedzane',
     quickAccessEmpty: 'Dodaj strony do zakładek, a pojawią się tutaj.',
-    spentToday: 'Dziś spędziłeś w przeglądarce {{time}}. Niech ten czas się nie zmarnuje.',
     siteOptions: 'Opcje strony',
     openCurrentTab: 'Otwórz w tej karcie',
     openNewTab: 'Otwórz w nowej karcie',
@@ -76,6 +98,8 @@ export default {
     emptyHint: 'Kliknij ikonę zakładki na pasku adresu, aby zapisać stronę',
     removeTitle: 'Usuń zakładkę',
     removeMessage: 'Usunąć „{{title}}” z zakładek?',
+    noMatch: 'Brak pasujących zakładek',
+    noMatchHint: 'Spróbuj innego słowa',
   },
 
   history: {
@@ -100,15 +124,12 @@ export default {
     noMatchHint: 'Zmień wyszukiwanie lub filtry',
     empty: 'Historia jest pusta',
     emptyHint: 'Tutaj pojawią się odwiedzone strony',
+    yesterday: 'Wczoraj',
   },
 
   products: {
     title: 'Produkty',
     subtitle: 'Inne projekty',
-    empty: 'Brak produktów',
-    emptyHint: 'Zajrzyj później — wkrótce pojawią się nowe projekty.',
-    list: 'Lista produktów',
-    open: 'Otwórz {{name}}',
     loveledger: 'Śledź historię swojego związku',
     logbook: 'Osobisty dziennik i notatki',
     fellowcoder: 'Społeczność i materiały dla programistów',
@@ -116,7 +137,6 @@ export default {
 
   settings: {
     title: 'Ustawienia',
-    browserSettings: 'Przeglądarka',
     language: 'Język',
     searchEngine: 'Wyszukiwarka',
     chooseSearchEngine: 'Wybierz wyszukiwarkę',
@@ -142,27 +162,25 @@ export default {
     top: 'Góra',
     bottom: 'Dół',
     autoHideUrlBar: 'Ukrywaj pasek adresu',
-    dailyTimer: 'Dzienny timer',
     dailyLimit: 'Dzienny limit przeglądania',
     timeLimit: 'Limit czasu',
     strictMode: 'Tryb ścisły',
     strictModeHint: 'Przeglądarka zablokuje się do północy. Nie da się tego obejść.',
-    quickAccess: 'Szybki dostęp',
     history: 'Historia przeglądania',
     bookmarks: 'Zakładki',
     products: 'Produkty',
     aboutLegal: 'O aplikacji',
     privacy: 'Polityka prywatności',
     terms: 'Regulamin',
-    aboutText1:
-      'SquareBrowser to mobilna przeglądarka dla tych, którzy chcą odzyskać kontrolę nad swoimi cyfrowymi nawykami. Nie ma w niej trybu incognito ani ukrytych trybów, więc wszystko, co robisz w sieci, jest na widoku.',
-    aboutText2:
-      'Twoja historia jest trwała, a twój czas jest cenny. Każda minuta tutaj jest zapisywana — dla twojej własnej odpowiedzialności.',
-    appName: 'Nazwa',
-    version: 'Wersja',
-    status: 'Status',
-    statusActive: 'Kontrola włączona',
     footer: 'SquareBrowser v{{version}} • Uczciwe przeglądanie',
+    limits: 'Limity i kontrola',
+    saved: 'Historia i zakładki',
+    browsing: 'Przeglądanie',
+    appearance: 'Wygląd',
+    compatibility: 'Zgodność',
+    share: 'Udostępnij SquareBrowser',
+    rate: 'Oceń w Google Play',
+    shareMessage: 'Ograniczam czas w sieci dzięki SquareBrowser. Historii nie da się usunąć, a dane nie opuszczają telefonu: {{url}}',
   },
 
   downloads: {
@@ -314,5 +332,6 @@ export default {
     externalStay: 'Zostań w przeglądarce',
     externalNoAppTitle: 'Nie znaleziono aplikacji',
     externalNoAppMessage: 'Żadna zainstalowana aplikacja nie może otworzyć tego linku.',
+    closeTab: 'Zamknij kartę',
   },
 };

@@ -55,7 +55,6 @@ SquareBrowser/
 ├── components/               # Reusable UI components
 │   ├── AddressBar.js        # URL input with navigation controls
 │   ├── HomeScreen.js        # Home screen with quick actions
-│   ├── NavigationControls.js # Browser control buttons
 │   ├── ProtectionGate.js    # PIN / 24-hour-wait prompt for accountability changes
 │   └── ScreenHeader.js      # The one header all stack screens use (safe-area aware)
 ├── screens/                  # Screen components
@@ -111,13 +110,21 @@ The app handles deep linking from external apps via `expo-linking` in `App.js`:
 ### Data Persistence (utils/storage.js)
 
 All data is stored locally using AsyncStorage with consistent prefixes:
-- `@squarebrowser_history_` - History entries (append-only)
+- `@squarebrowser_history_N` - History in chunks of 500 (append-only, `utils/historyStore.js`). Android can't read values over 2 MB, so never store it as one value; the old single `@squarebrowser_history` key is read but never written
 - `@squarebrowser_bookmarks_` - Bookmark entries
 - `@squarebrowser_usage_` - Daily usage statistics per domain
 - `@squarebrowser_theme` - Dark/light mode preference
 - `@squarebrowser_exit_confirm` - Exit confirmation setting
 - `@squarebrowser_search_engine`, `@squarebrowser_dark_pages`, `@squarebrowser_text_zoom` - Browser settings
 - `@squarebrowser_schedules`, `@squarebrowser_blocking`, `@squarebrowser_commitment`, `@squarebrowser_pending_changes` - Accountability settings
+
+Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. Never save over data after a failed read. Checked by `npm run check:storage`.
+
+### UI building blocks
+`theme.js` holds the palette (contrast checked by `npm run check:theme`). Lists and settings use `Section`, `Row` and `Chip` from `components/SettingsList.js`; search boxes use `SearchField`; `ErrorBoundary` wraps the navigator. Site icons are `components/SiteIcon.js` letter tiles: **never fetch favicons**, since that tells a server which sites the user visits. See `docs/DESIGN_CRITIQUE.md`.
+
+### Website (`landing/`)
+Static pages on Vercel sharing `assets/site.css`. The header and footer are repeated in each page, so change them everywhere. When adding a page, add it to `sitemap.xml` and link it. Play links carry a `referrer` campaign. Only state what the app does, and only publish real testimonials. Screenshots are cached for a year, so give changed ones a new filename.
 
 ## Important Constraints
 

@@ -10,22 +10,44 @@ export default {
     exit: 'Выйти',
     back: 'Назад',
     ok: 'ОК',
+    clear: 'Очистить',
   },
 
   units: { h: ' ч', m: ' мин', s: ' с' },
 
   address: {
     placeholder: 'Введите адрес или запрос',
+    addBookmark: 'Добавить в закладки',
+    removeBookmark: 'Убрать из закладок',
+    reload: 'Обновить страницу',
+    timeLeft: 'Сегодня осталось {{time}}',
+  },
+
+  nav: {
+    back: 'Назад',
+    forward: 'Вперёд',
+    home: 'Главная',
+    tabs: { one: 'Вкладки: открыта {{count}}', few: 'Вкладки: открыто {{count}}', many: 'Вкладки: открыто {{count}}', other: 'Вкладки: открыто {{count}}' },
+    settings: 'Настройки',
+  },
+
+  error: {
+    title: 'Что-то пошло не так',
+    message: 'Не удалось показать этот экран. История и настройки в безопасности.',
+    retry: 'Попробовать снова',
   },
 
   home: {
-    today: 'Сегодня',
-    visits: 'Визиты',
-    bookmarks: 'Закладки',
+    browsedToday: 'в браузере сегодня',
+    leftOfLimit: 'Осталось {{time}} из {{limit}}',
+    limitUsed: 'Лимит {{limit}} исчерпан',
+    yesterday: 'Вчера: {{time}}',
+    noLimit: 'Дневного лимита пока нет. Решите, сколько вам достаточно.',
+    setLimit: 'Установить дневной лимит',
+    whereTodayWent: 'На что ушёл день',
     quickAccess: 'Быстрый доступ',
     mostVisited: 'Частые сайты',
     quickAccessEmpty: 'Добавьте страницы в закладки, и они появятся здесь.',
-    spentToday: 'Сегодня вы провели в браузере {{time}}. Пусть это время не пропадёт зря.',
     siteOptions: 'Действия с сайтом',
     openCurrentTab: 'Открыть в этой вкладке',
     openNewTab: 'Открыть в новой вкладке',
@@ -76,6 +98,8 @@ export default {
     emptyHint: 'Нажмите на значок закладки в адресной строке, чтобы сохранить страницу',
     removeTitle: 'Удалить закладку',
     removeMessage: 'Удалить «{{title}}» из закладок?',
+    noMatch: 'Ничего не найдено',
+    noMatchHint: 'Попробуйте другое слово',
   },
 
   history: {
@@ -100,15 +124,12 @@ export default {
     noMatchHint: 'Измените поиск или фильтры',
     empty: 'История пока пуста',
     emptyHint: 'Здесь появятся страницы, которые вы открывали',
+    yesterday: 'Вчера',
   },
 
   products: {
     title: 'Продукты',
     subtitle: 'Другие проекты',
-    empty: 'Продуктов пока нет',
-    emptyHint: 'Загляните позже — скоро будут новые проекты.',
-    list: 'Список продуктов',
-    open: 'Открыть {{name}}',
     loveledger: 'Следите за историей ваших отношений',
     logbook: 'Личный дневник и записи',
     fellowcoder: 'Сообщество и материалы для разработчиков',
@@ -116,7 +137,6 @@ export default {
 
   settings: {
     title: 'Настройки',
-    browserSettings: 'Браузер',
     language: 'Язык',
     searchEngine: 'Поисковик',
     chooseSearchEngine: 'Выберите поисковик',
@@ -142,27 +162,25 @@ export default {
     top: 'Сверху',
     bottom: 'Снизу',
     autoHideUrlBar: 'Скрывать адресную строку',
-    dailyTimer: 'Дневной таймер',
     dailyLimit: 'Дневной лимит',
     timeLimit: 'Лимит времени',
     strictMode: 'Строгий режим',
     strictModeHint: 'Браузер заблокируется до полуночи. Обойти это нельзя.',
-    quickAccess: 'Быстрый доступ',
     history: 'История',
     bookmarks: 'Закладки',
     products: 'Продукты',
     aboutLegal: 'О приложении',
     privacy: 'Политика конфиденциальности',
     terms: 'Условия использования',
-    aboutText1:
-      'SquareBrowser — мобильный браузер для тех, кто хочет вернуть контроль над своими цифровыми привычками. В нём нет режима инкогнито и скрытых режимов, поэтому всё, что вы делаете в сети, остаётся на виду.',
-    aboutText2:
-      'Ваша история хранится навсегда, а время ценно. Каждая минута здесь записывается — для вашей же ответственности.',
-    appName: 'Название',
-    version: 'Версия',
-    status: 'Статус',
-    statusActive: 'Контроль включён',
     footer: 'SquareBrowser v{{version}} • Честный серфинг',
+    limits: 'Лимиты и контроль',
+    saved: 'История и закладки',
+    browsing: 'Просмотр сайтов',
+    appearance: 'Внешний вид',
+    compatibility: 'Совместимость',
+    share: 'Поделиться SquareBrowser',
+    rate: 'Оценить в Google Play',
+    shareMessage: 'Я ограничиваю время в интернете с помощью SquareBrowser. Историю нельзя удалить, и данные не покидают телефон: {{url}}',
   },
 
   downloads: {
@@ -314,5 +332,6 @@ export default {
     externalStay: 'Остаться в браузере',
     externalNoAppTitle: 'Приложение не найдено',
     externalNoAppMessage: 'Нет приложения, которое может открыть эту ссылку.',
+    closeTab: 'Закрыть вкладку',
   },
 };

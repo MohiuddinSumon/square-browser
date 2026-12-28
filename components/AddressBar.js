@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet, Platform, Keyboard } from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useBrowser } from '../context/BrowserContext';
 import TimerChip from './TimerChip';
 import { getTheme } from '../theme';
 
 const AddressBar = () => {
-  const { currentUrl, navigateTo, toggleBookmark, checkIsBookmarked, isDarkMode,
+  const { currentUrl, history, refresh, navigateTo, toggleBookmark, checkIsBookmarked, isDarkMode,
           timerEnabled, dailyLimitMs, todayElapsedMs, limitReached, extensionMs, t } = useBrowser();
 
   const remainingMs = Math.max(0, dailyLimitMs + (extensionMs || 0) - todayElapsedMs);
@@ -15,7 +15,7 @@ const AddressBar = () => {
   const theme = getTheme(isDarkMode);
   const colors = {
     bg: theme.colors.surface,
-    inputBg: isDarkMode ? theme.colors.surfaceAlt : theme.colors.surface,
+    inputBg: theme.colors.surfaceAlt,
     text: theme.colors.text,
     border: theme.colors.separator,
     accent: theme.colors.accent,
@@ -59,14 +59,18 @@ const AddressBar = () => {
   };
 
   const handleBookmarkToggle = () => {
-    toggleBookmark(currentUrl).then((bookmarked) => {
+    // The page's own title (it is in the history by now), not its address.
+    const visit = history.findLast((entry) => entry.url === currentUrl);
+    toggleBookmark(currentUrl, visit?.title).then((bookmarked) => {
       setIsBookmarked(bookmarked);
     });
   };
 
+  const isHome = currentUrl === 'about:blank';
+
   const getSecureIcon = () => {
     if (currentUrl === 'about:blank') {
-      return 'home';
+      return 'search';
     }
     if (currentUrl.startsWith('https://')) {
       return 'lock-closed';
@@ -74,14 +78,14 @@ const AddressBar = () => {
     return 'lock-open';
   };
 
-  const currentIconColor = currentUrl === 'about:blank' 
-    ? colors.accent 
+  const currentIconColor = isHome
+    ? theme.colors.textTertiary
     : (currentUrl.startsWith('https://') ? colors.secure : colors.warning);
 
   return (
-    <View style={[styles.container, keyboardVisible && styles.containerKeyboardVisible, { borderTopColor: colors.border, borderTopWidth: isDarkMode ? 0 : 1 }]}>
+    <View style={styles.container}>
       <View style={styles.addressBarContainer}>
-        <View style={[styles.urlContainer, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+        <View style={[styles.urlContainer, { backgroundColor: colors.inputBg }]}>
           <Ionicons 
             name={getSecureIcon()} 
             size={14} 
@@ -96,7 +100,9 @@ const AddressBar = () => {
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             placeholder={t('address.placeholder')}
-            placeholderTextColor={isDarkMode ? '#666' : '#999'}
+            placeholderTextColor={theme.colors.textTertiary}
+            accessibilityLabel={t('address.placeholder')}
+            maxFontSizeMultiplier={1.3}
             autoCapitalize="none"
             autoCorrect={false}
             selectTextOnFocus={true}
@@ -106,23 +112,31 @@ const AddressBar = () => {
         </View>
         {!keyboardVisible && (
           <>
-            <TouchableOpacity 
-              style={styles.bookmarkButton}
-              onPress={handleBookmarkToggle}
-            >
-              <Ionicons 
-                name={isBookmarked ? 'bookmark' : 'bookmark-outline'} 
-                size={20} 
-                color={isBookmarked ? '#FFD700' : (isDarkMode ? '#999' : '#666')} 
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.goButton}
-              onPress={handleGo}
-            >
-              <Ionicons name="arrow-forward" size={20} color={colors.accent} />
-            </TouchableOpacity>
-            {showChip && <TimerChip remainingMs={remainingMs} t={t} />}
+            {!isHome && (
+              <>
+                <TouchableOpacity
+                  style={styles.iconButton}
+                  onPress={handleBookmarkToggle}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(isBookmarked ? 'address.removeBookmark' : 'address.addBookmark')}
+                >
+                  <Ionicons
+                    name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                    size={20}
+                    color={isBookmarked ? colors.accent : theme.colors.textSecondary}
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.iconButton}
+                  onPress={refresh}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('address.reload')}
+                >
+                  <Ionicons name="refresh" size={21} color={theme.colors.textSecondary} />
+                </TouchableOpacity>
+              </>
+            )}
+            {showChip && <TimerChip remainingMs={remainingMs} isDarkMode={isDarkMode} t={t} />}
           </>
         )}
       </View>
@@ -131,69 +145,13 @@ const AddressBar = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: 'transparent',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-  },
-  containerKeyboardVisible: {
-    backgroundColor: '#f5f5f5',
-    ...Platform.select({
-      android: {
-        borderBottomWidth: 1,
-        borderBottomColor: '#e0e0e0',
-      },
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-      },
-      web: {
-        boxShadow: '0 -1px 2px rgba(0,0,0,0.1)',
-      }
-    }),
-  },
-  addressBarContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  urlContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    minHeight: 36,
-  },
-  lockIcon: {
-    marginRight: 6,
-  },
-  urlInput: {
-    flex: 1,
-    fontSize: 13,
-    color: '#333',
-    paddingVertical: 0,
-    margin: 0,
-  },
-  bookmarkButton: {
-    padding: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  goButton: {
-    padding: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  // Height must match URL_BAR_HEIGHT in BrowserScreen.js.
+  container: { paddingVertical: 5, paddingHorizontal: 10 },
+  addressBarContainer: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  urlContainer: { flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: 12, paddingHorizontal: 12, height: 44, marginRight: 4 },
+  lockIcon: { marginRight: 8 },
+  urlInput: { flex: 1, fontSize: 15, paddingVertical: 0, margin: 0, height: 44 },
+  iconButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
 });
 
 export default AddressBar;
-

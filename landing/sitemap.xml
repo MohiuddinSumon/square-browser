@@ -1,10 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://squarebrowser.com/</loc></url>
-  <url><loc>https://squarebrowser.com/blog/</loc></url>
-  <url><loc>https://squarebrowser.com/blog/how-to-reduce-screen-time-android</loc></url>
-  <url><loc>https://squarebrowser.com/blog/internet-addiction-how-to-break-free</loc></url>
-  <url><loc>https://squarebrowser.com/blog/permanent-history-accountability</loc></url>
-  <url><loc>https://squarebrowser.com/privacy</loc></url>
-  <url><loc>https://squarebrowser.com/terms</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://squarebrowser.com/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://squarebrowser.com/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://squarebrowser.com/bn"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://squarebrowser.com/"/>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/bn</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://squarebrowser.com/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://squarebrowser.com/bn"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://squarebrowser.com/"/>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/daily-time-limit-browser</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/block-websites-on-android</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/accountability-browser</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/digital-wellbeing-alternative</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/browser-without-incognito</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/blog</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/blog/how-to-reduce-screen-time-android</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/blog/permanent-history-accountability</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/blog/internet-addiction-how-to-break-free</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/privacy</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://squarebrowser.com/terms</loc>
+  </url>
 </urlset>

@@ -1,133 +1,43 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terms of Service — SquareBrowser</title>
-  <meta name="description" content="SquareBrowser's terms of service. Free, open source, and built for personal accountability. Your data stays on your device.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service | SquareBrowser</title>
+  <meta name="description" content="The terms for using SquareBrowser, the free, open-source Android browser with daily limits and a permanent local history.">
   <link rel="canonical" href="https://squarebrowser.com/terms">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-  <style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --cream: #F0E8DA; --cream-alt: #E8DFCF; --cream-deep: #DDD3C2;
-    --forest: #1A3324; --forest-mid: #2D5A3D;
-    --amber: #B5661A; --amber-lt: #FEF0DA;
-    --sage: #5B7A65; --text: #181F16; --muted: #72836F; --border: #CFC7B8;
-    --on-forest: #F0E8DA;
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
-    --r: 14px; --r-lg: 22px;
-    --font-d: 'Fraunces', serif; --font-b: 'DM Sans', sans-serif;
-  }
-  [data-theme="dark"] {
-    --cream: #0E1B12; --cream-alt: #172116; --cream-deep: #1F2E22;
-    --text: #E5EDE0; --muted: #7F9280; --border: #2A3D2D;
-    --amber-lt: #2E1C08;
-  }
-  html { scroll-behavior: smooth; }
-  body { font-family: var(--font-b); background: var(--cream); color: var(--text); line-height: 1.7; transition: background 0.4s, color 0.4s; overflow-x: hidden; }
-  a { color: inherit; }
-
-  .noise { position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0.03; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 200px; }
-
-  nav { position: sticky; top: 0; z-index: 200; background: rgba(240,232,218,0.88); backdrop-filter: blur(24px); border-bottom: 1px solid var(--border); transition: background 0.4s; }
-  [data-theme="dark"] nav { background: rgba(14,27,18,0.9); }
-  .nav-inner { max-width: 1180px; margin: 0 auto; padding: 0 40px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
-  .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .nav-logo img { width: 32px; height: 32px; border-radius: 9px; box-shadow: var(--shadow-sm); }
-  .nav-logo-name { font-family: var(--font-d); font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
-  .nav-right { display: flex; align-items: center; gap: 4px; }
-  .nav-link { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 9px; transition: all 0.2s; }
-  .nav-link:hover { color: var(--text); background: var(--cream-alt); }
-  .theme-btn { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--cream-alt); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-  .theme-btn:hover { background: var(--cream-deep); }
-  .nav-cta { font-family: var(--font-d); font-size: 14px; font-weight: 700; color: var(--on-forest); background: var(--forest); text-decoration: none; padding: 10px 20px; border-radius: 10px; margin-left: 8px; transition: all 0.2s; }
-  .nav-cta:hover { background: var(--forest-mid); }
-
-  .page-wrap { max-width: 760px; margin: 0 auto; padding: 64px 40px 100px; }
-  .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 36px; }
-  .breadcrumb a { color: var(--amber); text-decoration: none; }
-  .breadcrumb a:hover { text-decoration: underline; }
-
-  .page-eyebrow { font-size: 11px; font-weight: 700; color: var(--amber); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 16px; display: block; }
-  h1 { font-family: var(--font-d); font-size: clamp(36px, 5vw, 56px); font-weight: 900; line-height: 1.06; letter-spacing: -0.03em; margin-bottom: 16px; }
-  h1 em { font-style: italic; color: var(--amber); }
-  .page-date { font-size: 14px; color: var(--muted); margin-bottom: 48px; padding-bottom: 48px; border-bottom: 1px solid var(--border); }
-
-  h2 { font-family: var(--font-d); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 44px 0 16px; color: var(--text); }
-  p { font-size: 16.5px; color: var(--text); margin-bottom: 18px; line-height: 1.8; }
-  ul { padding-left: 24px; margin-bottom: 18px; }
-  li { font-size: 16.5px; margin-bottom: 10px; line-height: 1.7; color: var(--text); }
-  strong { font-weight: 600; }
-
-  .highlight-box {
-    background: var(--forest); border-radius: var(--r-lg); padding: 32px 36px; margin: 44px 0;
-    position: relative; overflow: hidden;
-  }
-  .highlight-box::before {
-    content: '§';
-    position: absolute; font-family: var(--font-d); font-size: 200px; font-weight: 900; font-style: italic;
-    color: var(--forest-mid); right: 16px; top: -30px; line-height: 1; pointer-events: none;
-  }
-  .highlight-box-inner { position: relative; z-index: 1; }
-  .highlight-box h3 { font-family: var(--font-d); font-size: 20px; font-weight: 700; font-style: italic; color: var(--on-forest); margin-bottom: 10px; letter-spacing: -0.02em; }
-  .highlight-box p { color: rgba(226,237,229,0.8); margin: 0; font-size: 15px; }
-
-  .callout { background: var(--amber-lt); border-left: 4px solid var(--amber); border-radius: 0 var(--r) var(--r) 0; padding: 20px 24px; margin: 28px 0; }
-  .callout p { margin: 0; font-size: 15.5px; line-height: 1.7; }
-  [data-theme="dark"] .callout { background: rgba(181,102,26,0.12); }
-
-  footer { padding: 40px; border-top: 1px solid var(--border); background: var(--cream-alt); }
-  .footer-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .footer-copy { font-size: 13px; color: var(--muted); }
-  .footer-links { display: flex; gap: 20px; }
-  .footer-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
-  .footer-links a:hover { color: var(--amber); }
-
-  @media (max-width: 640px) {
-    .nav-inner { padding: 0 20px; }
-    .nav-link { display: none; }
-    .page-wrap { padding: 48px 20px 80px; }
-    footer { padding: 32px 20px; }
-    .footer-inner { flex-direction: column; gap: 16px; }
-  }
-  </style>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SquareBrowser">
+  <meta property="og:url" content="https://squarebrowser.com/terms">
+  <meta property="og:title" content="Terms of Service | SquareBrowser">
+  <meta property="og:description" content="The terms for using SquareBrowser, the free, open-source Android browser with daily limits and a permanent local history.">
+  <meta property="og:image" content="https://squarebrowser.com/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SquareBrowser, the Android browser with a daily limit">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1A3324">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="preload" href="/assets/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>try{var t=localStorage.getItem('sb-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://squarebrowser.com/#org","name":"SquareBrowser","url":"https://squarebrowser.com/","logo":"https://squarebrowser.com/icon.png","sameAs":["https://github.com/MohiuddinSumon/square-browser","https://play.google.com/store/apps/details?id=com.squarebrowser.app"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://squarebrowser.com/"},{"@type":"ListItem","position":2,"name":"Terms of Service","item":"https://squarebrowser.com/terms"}]}]}</script>
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
-
-  <nav>
-    <div class="nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="/icon.png" alt="SB">
-        <span class="nav-logo-name">SquareBrowser</span>
-      </a>
-      <div class="nav-right">
-        <a href="/" class="nav-link">Home</a>
-        <a href="/blog/" class="nav-link">Blog</a>
-        <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
-        <a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app" class="nav-cta">Download Free</a>
-      </div>
-    </div>
-  </nav>
-
-  <div class="page-wrap">
-    <p class="breadcrumb"><a href="/">Home</a> / Terms of Service</p>
-    <span class="page-eyebrow">Legal</span>
-    <h1>Terms of <em>Service</em></h1>
-    <p class="page-date">Last updated: January 4, 2026</p>
-
-    <div class="highlight-box">
-      <div class="highlight-box-inner">
-        <h3>Plain English first.</h3>
-        <p>SquareBrowser is a free, open-source accountability tool. You use it to browse with intention. Your data stays on your device. We provide no warranties, but we also take nothing from you.</p>
-      </div>
-    </div>
-
-    <h2>1. Acceptance of Terms</h2>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><img src="/assets/icon-96.png" alt="" width="34" height="34">SquareBrowser</a>
+    <nav aria-label="Main"><a class="long" href="/#guides">Guides</a><a href="/blog">Blog</a><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dlegal-nav">Get the app</a></nav>
+    <button class="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div></header>
+  <main id="main">
+<article class="article">
+<p class="crumbs"><a href="/">Home</a></p>
+<h1>Terms of Service</h1>
+<p class="date">Last updated: January 4, 2026</p>
+<div class="note"><p><strong>Plain English first.</strong></p><p>SquareBrowser is a free, open-source accountability tool. You use it to browse with intention. Your data stays on your device. We provide no warranties, but we also take nothing from you.</p></div>
+<h2>1. Acceptance of Terms</h2>
     <p>By installing and using SquareBrowser, you agree to these terms. If you do not agree, please uninstall the app.</p>
     <p>SquareBrowser is free software provided under an open-source licence. These terms exist to protect both users and the project, not to create obligations that don't serve you.</p>
 
@@ -145,7 +55,7 @@
     <h2>3. The Permanent History Feature</h2>
     <p>SquareBrowser does not provide a clear history function. Every URL you visit is recorded in local storage on your device and cannot be deleted through the app.</p>
 
-    <div class="callout">
+    <div class="note">
       <p><strong>This is intentional and is a key feature, not a bug.</strong> The permanent history exists to support honest self-accountability. It is stored only on your device, visible only to you, and is never transmitted to us or anyone else. You accept this design when you use the app.</p>
     </div>
 
@@ -157,7 +67,7 @@
     <p>If you share a device with others, you understand that your browsing history stored in the app may be visible to anyone with access to your device and the app.</p>
 
     <h2>6. Open Source Licence</h2>
-    <p>SquareBrowser is open source. The source code is available at <a href="https://github.com/MohiuddinSumon/square-browser" style="color:var(--amber)">github.com/MohiuddinSumon/square-browser</a>. Your use of the software is also subject to the terms of the applicable open-source licence.</p>
+    <p>SquareBrowser is open source. The source code is available at <a href="https://github.com/MohiuddinSumon/square-browser">github.com/MohiuddinSumon/square-browser</a>. Your use of the software is also subject to the terms of the applicable open-source licence.</p>
 
     <h2>7. No Warranties</h2>
     <p>SquareBrowser is provided "as is", without warranty of any kind — express or implied. We make no guarantees about the app's availability, accuracy, or fitness for any particular purpose.</p>
@@ -170,30 +80,13 @@
     <p>We may update these terms from time to time. When we do, we will update the "last updated" date above. Continued use of the app after changes constitutes acceptance of the revised terms.</p>
 
     <h2>10. Contact</h2>
-    <p>Questions about these terms? The best way to reach us is via the <a href="https://github.com/MohiuddinSumon/square-browser/issues" style="color:var(--amber)">GitHub issues page</a>.</p>
-  </div>
-
-  <footer>
-    <div class="footer-inner">
-      <span class="footer-copy">© 2026 SquareBrowser · Free, open source, and private.</span>
-      <div class="footer-links">
-        <a href="/privacy">Privacy Policy</a>
-        <a href="/terms">Terms</a>
-        <a href="https://github.com/MohiuddinSumon/square-browser">GitHub</a>
-      </div>
-    </div>
-  </footer>
-
-  <script>
-    const btn = document.getElementById('themeBtn');
-    const html = document.documentElement;
-    if (localStorage.getItem('sb-theme') === 'dark') { html.setAttribute('data-theme','dark'); btn.textContent = '☀️'; }
-    btn.addEventListener('click', () => {
-      const dark = html.getAttribute('data-theme') === 'dark';
-      html.setAttribute('data-theme', dark ? 'light' : 'dark');
-      btn.textContent = dark ? '🌙' : '☀️';
-      localStorage.setItem('sb-theme', dark ? 'light' : 'dark');
-    });
-  </script>
+    <p>Questions about these terms? The best way to reach us is via the <a href="https://github.com/MohiuddinSumon/square-browser/issues">GitHub issues page</a>.</p>
+</article>
+  </main>
+  <footer lang="en"><div class="wrap">
+    <div class="cols"><div><h2>Guides</h2><ul><li><a href="/daily-time-limit-browser">Daily time limit</a></li><li><a href="/accountability-browser">Accountability browser</a></li><li><a href="/block-websites-on-android">Block websites on Android</a></li><li><a href="/browser-without-incognito">Browser without incognito</a></li><li><a href="/digital-wellbeing-alternative">Digital Wellbeing alternative</a></li></ul></div><div><h2>SquareBrowser</h2><ul><li><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dfooter">Google Play</a></li><li><a href="https://github.com/MohiuddinSumon/square-browser">Source code</a></li><li><a href="/blog">Blog</a></li><li><a href="/bn" lang="bn">বাংলা</a></li></ul></div><div><h2>Help and legal</h2><ul><li><a href="https://github.com/MohiuddinSumon/square-browser/issues">Report a problem</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of service</a></li><li><a href="https://wise.com/pay/me/mdmohiuddina3">Support the project</a></li></ul></div><div><h2>Other projects</h2><ul><li><a href="https://loveledger.squarebrowser.com/">LoveLedger</a></li><li><a href="https://logbook.squarebrowser.com/">Logbook</a></li><li><a href="https://salahdaily.squarebrowser.com/">Salah Daily</a></li><li><a href="https://www.fellowcoder.com/">Fellow Coder</a></li></ul></div></div>
+    <p class="small">SquareBrowser is free and open source under the MIT license. Google Play and Android are trademarks of Google LLC.</p>
+  </div></footer>
+  <script src="/assets/site.js" defer></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen';
 import TermsOfServiceScreen from './screens/TermsOfServiceScreen';
 import LandingPage from './components/LandingPage';
 import { StatusBar } from 'expo-status-bar';
+import ErrorBoundary from './components/ErrorBoundary';
 import { getTheme } from './theme';
 
 const Stack = createStackNavigator();
@@ -29,10 +30,14 @@ const Stack = createStackNavigator();
 // Custom Bottom Navigation Bar Component
 const CustomBottomNav = () => {
   const navigation = useNavigation();
-  const { tabs, setShowTabSwitcher, navigateTo, isDarkMode,
+  const { tabs, setShowTabSwitcher, navigateTo, isDarkMode, t, activeTab, canGoBack: tabCanGoBack, canGoForward: tabCanGoForward, goBack, goForward,
           timerEnabled, limitReached, strictMode } = useBrowser();
   const timerWallActive = timerEnabled && limitReached && strictMode;
   const insets = useSafeAreaInsets();
+  // The home page has no web page behind it to move through.
+  const onPage = activeTab.url !== 'about:blank';
+  const canGoBack = onPage && tabCanGoBack;
+  const canGoForward = onPage && tabCanGoForward;
 
   const handleHome = () => {
     navigateTo('about:blank');
@@ -47,46 +52,39 @@ const CustomBottomNav = () => {
     navigation.navigate('Settings');
   };
 
-  const theme = getTheme(isDarkMode);
-  const colors = {
-    bg: theme.colors.surface,
-    border: theme.colors.separator,
-    icon: isDarkMode ? theme.colors.textSecondary : theme.colors.accent,
-    badge: theme.colors.accent,
-    badgeText: theme.colors.textOnPrimary,
-    badgeBorder: theme.colors.surface,
-  };
+  const { colors } = getTheme(isDarkMode);
+  const button = ({ icon, label, onPress, disabled, children }) => (
+    <TouchableOpacity
+      style={[styles.navButton, disabled && styles.navButtonDisabled]}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+    >
+      {children || <Ionicons name={icon} size={23} color={colors.textSecondary} />}
+    </TouchableOpacity>
+  );
 
   return (
-    <View style={[styles.bottomNav, { backgroundColor: colors.bg, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom - 8, 6) }]}>
-      <TouchableOpacity
-        style={[styles.navButton, timerWallActive && styles.navButtonDisabled]}
-        onPress={timerWallActive ? undefined : handleHome}
-        disabled={timerWallActive}
-      >
-        <Ionicons name="home-outline" size={22} color={colors.icon} />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.navButton, timerWallActive && styles.navButtonDisabled]}
-        onPress={timerWallActive ? undefined : handleTabs}
-        disabled={timerWallActive}
-      >
-        <View style={styles.tabsIconContainer}>
-          <Ionicons name="copy-outline" size={22} color={colors.icon} />
-          <View style={[styles.tabCountBadge, { backgroundColor: colors.badge, borderColor: colors.badgeBorder }]}>
-            <Text style={[styles.tabCountText, { color: colors.badgeText }]}>{tabs.length}</Text>
+    <View style={[styles.bottomNav, { backgroundColor: colors.surface, borderTopColor: colors.separator, paddingBottom: Math.max(insets.bottom - 8, 0) }]}>
+      {button({ icon: 'chevron-back', label: t('nav.back'), onPress: () => { navigation.navigate('Browser'); goBack(); }, disabled: timerWallActive || !canGoBack })}
+      {button({ icon: 'chevron-forward', label: t('nav.forward'), onPress: () => { navigation.navigate('Browser'); goForward(); }, disabled: timerWallActive || !canGoForward })}
+      {button({ icon: 'home-outline', label: t('nav.home'), onPress: handleHome, disabled: timerWallActive })}
+      {button({
+        label: t('nav.tabs', { count: tabs.length }),
+        onPress: handleTabs,
+        disabled: timerWallActive,
+        // The app icon's square, holding the number of tabs.
+        children: (
+          <View style={[styles.tabsSquare, { borderColor: colors.textSecondary }]}>
+            <Text style={[styles.tabCount, { color: colors.textSecondary }]} allowFontScaling={false}>
+              {tabs.length > 99 ? '99' : tabs.length}
+            </Text>
           </View>
-        </View>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.navButton, timerWallActive && styles.navButtonDisabled]}
-        onPress={timerWallActive ? undefined : handleSettings}
-        disabled={timerWallActive}
-      >
-        <Ionicons name="settings-outline" size={22} color={colors.icon} />
-      </TouchableOpacity>
+        ),
+      })}
+      {button({ icon: 'settings-outline', label: t('nav.settings'), onPress: handleSettings, disabled: timerWallActive })}
     </View>
   );
 };
@@ -140,10 +138,11 @@ const ThemedStatusBar = () => {
 // Main App Component
 function AppNavigator() {
   // Show landing page on web, browser app on mobile
+  const { t, isDarkMode } = useBrowser();
   const initialRoute = Platform.OS === 'web' ? 'Landing' : 'Browser';
 
   return (
-    <>
+    <ErrorBoundary t={t} isDarkMode={isDarkMode}>
       <UrlHandler />
       <Stack.Navigator
         screenOptions={{
@@ -162,7 +161,7 @@ function AppNavigator() {
         <Stack.Screen name="Accountability" component={AccountabilityScreen} options={{ headerShown: false }} />
       </Stack.Navigator>
       {Platform.OS !== 'web' && <CustomBottomNav />}
-    </>
+    </ErrorBoundary>
   );
 }
 
@@ -180,47 +179,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    paddingTop: 2,
-  },
-  navButton: {
-    padding: 3,
-    minWidth: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabsIconContainer: {
-    position: 'relative',
-    padding: 1,
-  },
-  tabCountBadge: {
-    position: 'absolute',
-    top: -1,
-    right: -1,
-    backgroundColor: '#2196F3',
-    borderRadius: 7,
-    minWidth: 14,
-    height: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#fff',
-  },
-  tabCountText: {
-    color: '#fff',
-    fontSize: 9,
-    fontWeight: 'bold',
-  },
-  navButtonDisabled: {
-    opacity: 0.5,
-  },
+  bottomNav: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
+  navButton: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
+  navButtonDisabled: { opacity: 0.35 },
+  tabsSquare: { minWidth: 22, height: 22, paddingHorizontal: 2, borderWidth: 2, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  tabCount: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
 });

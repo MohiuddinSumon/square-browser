@@ -7,7 +7,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { Platform, AppState, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { loadHistory, saveHistory, loadBookmarks, saveBookmark, saveBookmarks, removeBookmark, isBookmarked, saveUsage, loadUsage, saveTabs, loadTabs, saveActiveTabIndex, loadActiveTabIndex, saveTimerSettings, loadTimerSettings, saveTimerDaily, loadTimerDaily, loadSchedules, saveSchedules, loadBlocking, saveBlocking, loadCommitment, saveCommitment, loadPendingChanges, savePendingChanges } from '../utils/storage';
+import { loadHistory, appendHistory, loadBookmarks, saveBookmark, saveBookmarks, removeBookmark, isBookmarked, saveUsage, loadUsage, saveTabs, loadTabs, saveActiveTabIndex, loadActiveTabIndex, saveTimerSettings, loadTimerSettings, saveTimerDaily, loadTimerDaily, loadSchedules, saveSchedules, loadBlocking, saveBlocking, loadCommitment, saveCommitment, loadPendingChanges, savePendingChanges } from '../utils/storage';
+import { dayKey, shiftDay } from '../utils/date';
 import { translate, DEFAULT_LANGUAGE, isSupportedLanguage } from '../i18n';
 import { formatInputUrl, DEFAULT_SEARCH_ENGINE, isSupportedSearchEngine } from '../utils/url';
 import {
@@ -109,7 +110,10 @@ export const BrowserProvider = ({ children }) => {
     today: '',
     extensionMs: 0,
     limitReached: false,
+    lastFlush: 0,
   });
+  // What the timer chip last showed, so the 1-second tick only re-renders when it changes.
+  const shownTimeLeft = React.useRef(null);
 
   const activityTracker = React.useRef({
     startTime: Date.now(),
@@ -150,10 +154,8 @@ export const BrowserProvider = ({ children }) => {
       setBookmarks(loadedBookmarks);
 
       // Load usage stats
-      const today = new Date().toISOString().split('T')[0];
-      const yesterdayDate = new Date();
-      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-      const yesterday = yesterdayDate.toISOString().split('T')[0];
+      const today = dayKey();
+      const yesterday = dayKey(shiftDay(-1));
 
       const tStats = await loadUsage(today);
       const yStats = await loadUsage(yesterday);
@@ -246,17 +248,19 @@ export const BrowserProvider = ({ children }) => {
       setStrictMode(timerSettings.strictMode);
 
       const timerDaily = await loadTimerDaily(today);
+      const savedExtension = timerDaily.extensionMs || 0;
       setTodayElapsedMs(timerDaily.totalMs);
+      setExtensionMs(savedExtension);
 
       // Sync timer ref
       timerStateRef.current.enabled = timerSettings.enabled;
       timerStateRef.current.limitMs = timerSettings.dailyLimitMs;
       timerStateRef.current.elapsedMs = timerDaily.totalMs;
       timerStateRef.current.today = today;
-      timerStateRef.current.extensionMs = 0;
+      timerStateRef.current.extensionMs = savedExtension;
       timerStateRef.current.sessionStartMs = Date.now();
 
-      if (timerSettings.enabled && timerDaily.totalMs >= timerSettings.dailyLimitMs) {
+      if (timerSettings.enabled && timerDaily.totalMs >= timerSettings.dailyLimitMs + savedExtension) {
         setLimitReached(true);
         timerStateRef.current.limitReached = true;
       }
@@ -270,7 +274,12 @@ export const BrowserProvider = ({ children }) => {
       setActiveTabIndex(Math.min(loadedActiveTabIndex, loadedTabs.length - 1));
       setTabsInitialized(true);
     };
-    loadInitialData();
+    // One unreadable setting must not leave the app without a tab.
+    loadInitialData().catch((error) => {
+      console.error('[BrowserContext] Startup load error:', error);
+      setTabs((prev) => (prev.length > 0 ? prev : [{ id: Date.now().toString(), url: 'about:blank', canGoBack: false, canGoForward: false }]));
+      setTabsInitialized(true);
+    });
   }, []);
 
   const toggleDarkMode = async () => {
@@ -351,7 +360,16 @@ export const BrowserProvider = ({ children }) => {
       setExtensionMs(0);
       timerStateRef.current.limitReached = false;
       timerStateRef.current.extensionMs = 0;
+    } else {
+      // A raised limit opens the browser again; a lowered one is caught by the next tick.
+      const ref = timerStateRef.current;
+      const elapsed = ref.elapsedMs + (ref.isForeground ? Date.now() - ref.sessionStartMs : 0);
+      if (elapsed < limitMs + ref.extensionMs) {
+        ref.limitReached = false;
+        setLimitReached(false);
+      }
     }
+    shownTimeLeft.current = null;
     await saveTimerSettings({ enabled, dailyLimitMs: limitMs, strictMode: strict });
   };
 
@@ -498,8 +516,14 @@ export const BrowserProvider = ({ children }) => {
     if (currentExtensions >= MAX_EXTENSIONS) return;
     timerStateRef.current.extensionMs = (timerStateRef.current.extensionMs || 0) + 600000;
     timerStateRef.current.limitReached = false;
-    setExtensionMs(prev => prev + 600000);
+    setExtensionMs(timerStateRef.current.extensionMs);
     setLimitReached(false);
+    // Saved right away: extensions used to come back after restarting the app.
+    const ref = timerStateRef.current;
+    saveTimerDaily(ref.today || dayKey(), {
+      totalMs: ref.elapsedMs + (ref.isForeground ? Date.now() - ref.sessionStartMs : 0),
+      extensionMs: ref.extensionMs,
+    });
   }, []);
 
   /**
@@ -517,8 +541,8 @@ export const BrowserProvider = ({ children }) => {
       ref.elapsedMs = liveElapsed;
       ref.isForeground = false;
       setTodayElapsedMs(liveElapsed);
-      const today = new Date().toISOString().split('T')[0];
-      await saveTimerDaily(today, { totalMs: liveElapsed });
+      const today = dayKey();
+      await saveTimerDaily(today, { totalMs: liveElapsed, extensionMs: ref.extensionMs });
     }
   }, []);
 
@@ -532,7 +556,7 @@ export const BrowserProvider = ({ children }) => {
       if (!ref.enabled || !ref.isForeground) return;
 
       // Midnight rollover check
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = dayKey();
       if (ref.today && ref.today !== todayStr) {
         // New day — reset everything
         timerStateRef.current.elapsedMs = 0;
@@ -543,17 +567,28 @@ export const BrowserProvider = ({ children }) => {
         setTodayElapsedMs(0);
         setLimitReached(false);
         setExtensionMs(0);
-        await saveTimerDaily(todayStr, { totalMs: 0 });
+        await saveTimerDaily(todayStr, { totalMs: 0, extensionMs: 0 });
         return;
       }
 
       const liveElapsed = ref.elapsedMs + (Date.now() - ref.sessionStartMs);
-      setTodayElapsedMs(liveElapsed);
+      // Minutes until the last one, then seconds (same steps as TimerChip).
+      const left = ref.limitMs + ref.extensionMs - liveElapsed;
+      const shown = left >= 60000 ? `${Math.floor(left / 60000)}m` : `${Math.floor(left / 1000)}s`;
+      if (shown !== shownTimeLeft.current) {
+        shownTimeLeft.current = shown;
+        setTodayElapsedMs(liveElapsed);
+      }
+      // Kept on disk too, so a crash or a killed process doesn't hand the time back.
+      if (Date.now() - ref.lastFlush > 30000) {
+        ref.lastFlush = Date.now();
+        saveTimerDaily(todayStr, { totalMs: liveElapsed, extensionMs: ref.extensionMs });
+      }
 
       if (liveElapsed >= ref.limitMs + ref.extensionMs && !ref.limitReached) {
         timerStateRef.current.limitReached = true;
         setLimitReached(true);
-        await saveTimerDaily(todayStr || ref.today, { totalMs: liveElapsed });
+        await saveTimerDaily(todayStr || ref.today, { totalMs: liveElapsed, extensionMs: ref.extensionMs });
       }
     }, 1000);
 
@@ -577,7 +612,9 @@ export const BrowserProvider = ({ children }) => {
       }
       const domain = new URL(urlToParse).hostname;
       const duration = Date.now() - startTime;
-      const today = new Date().toISOString().split('T')[0];
+      // Reset before saving: two calls close together must not count the same time twice.
+      activityTracker.current.startTime = Date.now();
+      const today = dayKey();
       
       await saveUsage(today, domain, duration);
       
@@ -587,8 +624,6 @@ export const BrowserProvider = ({ children }) => {
       console.warn('[BrowserContext] Usage tracking error:', e.message);
     }
     
-    // Reset tracker for next period
-    activityTracker.current.startTime = Date.now();
   }, []);
 
   useEffect(() => {
@@ -615,14 +650,17 @@ export const BrowserProvider = ({ children }) => {
           const liveElapsed = ref.elapsedMs + (Date.now() - ref.sessionStartMs);
           timerStateRef.current.elapsedMs = liveElapsed;
           timerStateRef.current.isForeground = false;
-          const todayStr = new Date().toISOString().split('T')[0];
-          await saveTimerDaily(todayStr, { totalMs: liveElapsed });
+          const todayStr = dayKey();
+          await saveTimerDaily(todayStr, { totalMs: liveElapsed, extensionMs: ref.extensionMs });
         }
       } else if (nextAppState === 'active') {
         activityTracker.current.startTime = Date.now();
+        // The app may have been left open overnight: show the new day's numbers.
+        loadUsage(dayKey()).then(setTodayStats);
+        loadUsage(dayKey(shiftDay(-1))).then(setYesterdayStats);
         // Resume timer session — check for midnight rollover first
         const ref = timerStateRef.current;
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = dayKey();
         if (ref.today && ref.today !== todayStr) {
           // Crossed midnight while backgrounded — reset
           timerStateRef.current.elapsedMs = 0;
@@ -632,7 +670,7 @@ export const BrowserProvider = ({ children }) => {
           setTodayElapsedMs(0);
           setLimitReached(false);
           setExtensionMs(0);
-          await saveTimerDaily(todayStr, { totalMs: 0 });
+          await saveTimerDaily(todayStr, { totalMs: 0, extensionMs: 0 });
         }
         timerStateRef.current.sessionStartMs = Date.now();
         timerStateRef.current.isForeground = true;
@@ -654,26 +692,8 @@ export const BrowserProvider = ({ children }) => {
    * Add a history entry (append-only, cannot be deleted)
    */
   const addHistoryEntry = useCallback(async (url, title) => {
-    try {
-      const currentHistory = await loadHistory();
-      const visitCount = currentHistory.filter(h => h.url === url).length + 1;
-
-      const entry = {
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        url,
-        title: title || url,
-        timestamp: new Date().toISOString(),
-        visitCount,
-      };
-
-      const success = await saveHistory(entry);
-      if (success) {
-        const updatedHistory = await loadHistory();
-        setHistory(updatedHistory);
-      }
-    } catch (error) {
-      console.error('Error adding history entry:', error);
-    }
+    const updated = await appendHistory(url, title);
+    if (updated) setHistory(updated);
   }, []);
 
   /**
@@ -693,6 +713,7 @@ export const BrowserProvider = ({ children }) => {
         updatedTabs[currentIndex] = {
           ...updatedTabs[currentIndex],
           url: formattedUrl,
+          title: '',
           navRequestId: (updatedTabs[currentIndex].navRequestId || 0) + 1,
         };
         return updatedTabs;
@@ -889,6 +910,8 @@ export const BrowserProvider = ({ children }) => {
     canGoForward: activeTab.canGoForward,
     setCanGoBack: (val) => updateTabState(activeTabIndex, { canGoBack: val }),
     setCanGoForward: (val) => updateTabState(activeTabIndex, { canGoForward: val }),
+    goBack,
+    goForward,
     webViewRef,
     setWebViewRef,
     addHistoryEntry,
@@ -955,7 +978,7 @@ export const BrowserProvider = ({ children }) => {
   }), [
     history, bookmarks, tabs, activeTabIndex, activeTab, restoredTabIds, addTab, addTabInBackground, closeTab, closeAllTabs,
     setActiveTabIndex, updateTabState, currentUrl, navigateTo, navigateToNewTab, webViewRef,
-    addHistoryEntry, toggleBookmark, importBookmarks, checkIsBookmarked, refresh, desktopMode,
+    addHistoryEntry, toggleBookmark, importBookmarks, checkIsBookmarked, refresh, goBack, goForward, desktopMode,
     adBlockEnabled, showTabSwitcher, todayStats, yesterdayStats, userAgent,
     isDarkMode, exitConfirmationEnabled, urlBarPosition, autoHideNavBar, enhancedCompatEnabled, backgroundPlayEnabled,
     darkPagesEnabled, textZoom, pullToRefreshEnabled, nativeWebViewEnabled, nativeWebViewActive,

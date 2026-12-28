@@ -83,7 +83,7 @@ export const useProtectedChange = () => {
         pressed && { opacity: animation.pressOpacity },
       ]}
     >
-      <Text style={[styles.buttonText, { color: primary ? colors.textOnPrimary : colors.accent }]}>{label}</Text>
+      <Text style={[styles.buttonText, { color: primary ? colors.textOnPrimary : colors.text }]}>{label}</Text>
     </Pressable>
   );
 

@@ -14,6 +14,7 @@ export default {
     exit: 'Exit',
     back: 'Go back',
     ok: 'OK',
+    clear: 'Clear',
   },
 
   // Unit labels are appended to the number ("20m"); other languages may include a leading space.
@@ -21,16 +22,37 @@ export default {
 
   address: {
     placeholder: 'Enter URL or search',
+    addBookmark: 'Add bookmark',
+    removeBookmark: 'Remove bookmark',
+    reload: 'Reload page',
+    timeLeft: '{{time}} left today',
+  },
+
+  nav: {
+    back: 'Back',
+    forward: 'Forward',
+    home: 'Home',
+    tabs: { one: 'Tabs, {{count}} open', other: 'Tabs, {{count}} open' },
+    settings: 'Settings',
+  },
+
+  error: {
+    title: 'Something went wrong',
+    message: "This screen couldn't be shown. Your history and settings are safe.",
+    retry: 'Try Again',
   },
 
   home: {
-    today: 'Today',
-    visits: 'Visits',
-    bookmarks: 'Bookmarks',
+    browsedToday: 'browsed today',
+    leftOfLimit: '{{time}} left of your {{limit}} limit',
+    limitUsed: 'Your {{limit}} limit is used up',
+    yesterday: 'Yesterday: {{time}}',
+    noLimit: 'No daily limit yet. Pick how much is enough.',
+    setLimit: 'Set a Daily Limit',
+    whereTodayWent: 'Where Today Went',
     quickAccess: 'Quick Access',
     mostVisited: 'Most Visited',
     quickAccessEmpty: 'Bookmark some pages to see them here for quick access.',
-    spentToday: "You've spent {{time}} browsing today. Make it count.",
     siteOptions: 'Site Options',
     openCurrentTab: 'Open in Current Tab',
     openNewTab: 'Open in New Tab',
@@ -77,6 +99,8 @@ export default {
     emptyHint: 'Tap the bookmark icon in the address bar to save pages',
     removeTitle: 'Remove Bookmark',
     removeMessage: 'Remove "{{title}}" from bookmarks?',
+    noMatch: 'No matching bookmarks',
+    noMatchHint: 'Try a different word',
   },
 
   history: {
@@ -91,15 +115,12 @@ export default {
     noMatchHint: 'Try adjusting your search or filters',
     empty: 'No browsing history yet',
     emptyHint: 'Your browsing history will appear here',
+    yesterday: 'Yesterday',
   },
 
   products: {
     title: 'Products',
     subtitle: 'Explore other projects',
-    empty: 'No products yet',
-    emptyHint: 'Check back soon for new projects.',
-    list: 'Products list',
-    open: 'Open {{name}}',
     loveledger: 'Track your relationship journey',
     logbook: 'Personal journaling and logging',
     fellowcoder: 'Developer community and resources',
@@ -107,7 +128,6 @@ export default {
 
   settings: {
     title: 'Settings',
-    browserSettings: 'Browser Settings',
     language: 'Language',
     searchEngine: 'Search Engine',
     chooseSearchEngine: 'Choose search engine',
@@ -133,27 +153,25 @@ export default {
     top: 'Top',
     bottom: 'Bottom',
     autoHideUrlBar: 'Auto-Hide URL Bar',
-    dailyTimer: 'Daily Timer',
     dailyLimit: 'Daily Browsing Limit',
     timeLimit: 'Time Limit',
     strictMode: 'Strict Mode',
     strictModeHint: 'Browser locks until midnight — cannot be bypassed.',
-    quickAccess: 'Quick Access',
     history: 'Browsing History',
     bookmarks: 'Bookmarks',
     products: 'Products',
     aboutLegal: 'About & Legal',
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
-    aboutText1:
-      'SquareBrowser is a mobile internet browser built for those who want to reclaim control over their digital habits. With no incognito or hidden modes, SquareBrowser ensures complete transparency in all your online activity.',
-    aboutText2:
-      'Your history is permanent and your time is precious. Every minute you spend here is recorded for your own accountability.',
-    appName: 'App Name',
-    version: 'Version',
-    status: 'Status',
-    statusActive: 'Active Accountability',
     footer: 'SquareBrowser v{{version}} • Honest Browsing',
+    limits: 'Limits & Accountability',
+    saved: 'History & Bookmarks',
+    browsing: 'Browsing',
+    appearance: 'Appearance',
+    compatibility: 'Compatibility',
+    share: 'Share SquareBrowser',
+    rate: 'Rate on Google Play',
+    shareMessage: "I use SquareBrowser to limit my time online. The history can't be deleted and nothing leaves the phone: {{url}}",
   },
 
   downloads: {
@@ -307,5 +325,6 @@ export default {
     externalStay: 'Stay in browser',
     externalNoAppTitle: 'No app found',
     externalNoAppMessage: 'No installed app can open this link.',
+    closeTab: 'Close tab',
   },
 };

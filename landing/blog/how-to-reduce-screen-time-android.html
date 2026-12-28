@@ -1,146 +1,43 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to Reduce Screen Time on Android Without Willpower | SquareBrowser Blog</title>
-  <meta name="description" content="Willpower alone doesn't work for reducing screen time. Learn the system-based approach that makes spending less time on your Android phone automatic and sustainable.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Reduce Screen Time on Android Without Willpower | SquareBrowser</title>
+  <meta name="description" content="Willpower runs out. Five changes to your Android phone that cut screen time by design: hard limits, Strict Mode, visible history, a quieter home screen and phone-free hours.">
   <link rel="canonical" href="https://squarebrowser.com/blog/how-to-reduce-screen-time-android">
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SquareBrowser">
   <meta property="og:url" content="https://squarebrowser.com/blog/how-to-reduce-screen-time-android">
-  <meta property="og:title" content="How to Reduce Screen Time on Android Without Willpower">
-  <meta property="og:description" content="Willpower alone doesn't work. Here's the system-based approach that actually reduces how much time you spend on your phone.">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How to Reduce Screen Time on Android Without Relying on Willpower","description":"Willpower is finite. This guide covers system-based approaches to spending less time on your Android phone.","author":{"@type":"Organization","name":"SquareBrowser"},"publisher":{"@type":"Organization","name":"SquareBrowser","url":"https://squarebrowser.com/"},"datePublished":"2026-04-24","url":"https://squarebrowser.com/blog/how-to-reduce-screen-time-android"}</script>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700;1,9..144,900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-  <style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --cream: #F0E8DA; --cream-alt: #E8DFCF; --cream-deep: #DDD3C2;
-    --forest: #1A3324; --forest-mid: #2D5A3D; --forest-lt: #E2EDE5;
-    --amber: #B5661A; --amber-lt: #FEF0DA;
-    --sage: #5B7A65; --text: #181F16; --muted: #72836F; --border: #CFC7B8;
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.06); --shadow: 0 8px 32px rgba(0,0,0,0.1);
-    --r: 14px; --r-lg: 22px;
-    --font-d: 'Fraunces', serif; --font-b: 'DM Sans', sans-serif;
-  }
-  [data-theme="dark"] {
-    --cream: #0E1B12; --cream-alt: #172116; --cream-deep: #1F2E22;
-    --forest-lt: #1A2E1E; --amber-lt: #2E1C08;
-    --text: #E5EDE0; --muted: #7F9280; --border: #2A3D2D;
-  }
-  html { scroll-behavior: smooth; }
-  body { font-family: var(--font-b); background: var(--cream); color: var(--text); line-height: 1.7; transition: background 0.4s, color 0.4s; overflow-x: hidden; }
-  a { color: inherit; }
-
-  .noise { position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0.03; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 200px; }
-
-  nav { position: sticky; top: 0; z-index: 200; background: rgba(240,232,218,0.88); backdrop-filter: blur(24px); border-bottom: 1px solid var(--border); transition: background 0.4s; }
-  [data-theme="dark"] nav { background: rgba(14,27,18,0.9); }
-  .nav-inner { max-width: 1180px; margin: 0 auto; padding: 0 40px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
-  .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .nav-logo img { width: 32px; height: 32px; border-radius: 9px; box-shadow: var(--shadow-sm); }
-  .nav-logo-name { font-family: var(--font-d); font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
-  .nav-right { display: flex; align-items: center; gap: 4px; }
-  .nav-link { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 9px; transition: all 0.2s; }
-  .nav-link:hover { color: var(--text); background: var(--cream-alt); }
-  .theme-btn { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--cream-alt); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-  .theme-btn:hover { background: var(--cream-deep); }
-  .nav-cta { font-family: var(--font-d); font-size: 14px; font-weight: 700; color: var(--cream); background: var(--forest); text-decoration: none; padding: 10px 20px; border-radius: 10px; margin-left: 8px; transition: all 0.2s; }
-  .nav-cta:hover { background: var(--forest-mid); }
-
-  .article-wrap { max-width: 720px; margin: 0 auto; padding: 64px 40px 100px; }
-  .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
-  .breadcrumb a { color: var(--amber); text-decoration: none; }
-  .breadcrumb a:hover { text-decoration: underline; }
-
-  .article-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
-  .article-cat { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border-radius: 100px; background: var(--amber-lt); color: var(--amber); border: 1px solid rgba(181,102,26,0.2); }
-  .article-time { font-size: 13px; color: var(--muted); }
-
-  h1 { font-family: var(--font-d); font-size: clamp(32px, 5vw, 54px); font-weight: 900; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 24px; }
-  h1 em { font-style: italic; color: var(--amber); }
-  .article-intro { font-size: 19px; color: var(--muted); line-height: 1.75; font-style: italic; margin-bottom: 44px; padding-bottom: 44px; border-bottom: 2px solid var(--border); }
-
-  h2 { font-family: var(--font-d); font-size: clamp(22px, 3vw, 30px); font-weight: 700; letter-spacing: -0.025em; margin: 52px 0 18px; color: var(--text); }
-  h3 { font-family: var(--font-d); font-size: 21px; font-weight: 700; margin: 36px 0 14px; color: var(--text); letter-spacing: -0.015em; }
-  p { font-size: 17px; color: var(--text); margin-bottom: 22px; line-height: 1.8; }
-  strong { font-weight: 600; }
-  ul, ol { padding-left: 26px; margin-bottom: 22px; }
-  li { font-size: 17px; margin-bottom: 12px; line-height: 1.7; }
-
-  .callout { background: var(--amber-lt); border-left: 4px solid var(--amber); border-radius: 0 var(--r) var(--r) 0; padding: 22px 26px; margin: 36px 0; }
-  .callout p { margin: 0; color: var(--text); font-size: 16px; line-height: 1.7; }
-  [data-theme="dark"] .callout { background: rgba(181,102,26,0.12); }
-
-  blockquote { border-left: 4px solid var(--forest-mid); padding: 20px 28px; margin: 36px 0; background: var(--cream-alt); border-radius: 0 var(--r) var(--r) 0; }
-  blockquote p { margin: 0; font-family: var(--font-d); font-size: 20px; font-style: italic; color: var(--text); line-height: 1.45; }
-
-  .app-cta { background: var(--forest); border-radius: var(--r-lg); padding: 40px; margin: 52px 0; text-align: center; position: relative; overflow: hidden; }
-  .app-cta::before { content: 'LIVE'; position: absolute; font-family: var(--font-d); font-size: 130px; font-weight: 900; font-style: italic; color: var(--forest-mid); right: -10px; bottom: -22px; line-height: 1; pointer-events: none; letter-spacing: -0.04em; }
-  .app-cta-inner { position: relative; z-index: 1; }
-  .app-cta h3 { font-family: var(--font-d); font-size: 26px; font-weight: 700; font-style: italic; color: var(--cream); margin: 0 0 12px; letter-spacing: -0.02em; }
-  .app-cta p { color: rgba(226,237,229,0.75); margin-bottom: 24px; font-size: 16px; }
-  .app-cta a { display: inline-flex; align-items: center; gap: 8px; background: var(--cream); color: var(--forest); font-family: var(--font-d); font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: var(--r); text-decoration: none; transition: all 0.2s; }
-  .app-cta a:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
-
-  .related { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--border); }
-  .related-title { font-family: var(--font-d); font-size: 22px; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.02em; }
-  .related-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .related-card { background: var(--cream-alt); border: 1px solid var(--border); border-radius: var(--r); padding: 22px; text-decoration: none; color: var(--text); transition: all 0.25s; }
-  .related-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-  .related-cat { font-size: 11px; font-weight: 700; color: var(--amber); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
-  .related-title-card { font-family: var(--font-d); font-size: 16px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
-
-  footer { padding: 40px; border-top: 1px solid var(--border); background: var(--cream-alt); }
-  .footer-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .footer-copy { font-size: 13px; color: var(--muted); }
-  .footer-links { display: flex; gap: 20px; }
-  .footer-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
-  .footer-links a:hover { color: var(--amber); }
-
-  @media (max-width: 640px) {
-    .nav-inner { padding: 0 20px; }
-    .nav-link { display: none; }
-    .article-wrap { padding: 48px 20px 80px; }
-    .related-grid { grid-template-columns: 1fr; }
-    footer { padding: 32px 20px; }
-    .footer-inner { flex-direction: column; gap: 16px; }
-  }
-  </style>
+  <meta property="og:title" content="How to Reduce Screen Time on Android Without Relying on Willpower">
+  <meta property="og:description" content="Willpower runs out. Five changes to your Android phone that cut screen time by design: hard limits, Strict Mode, visible history, a quieter home screen and phone-free hours.">
+  <meta property="og:image" content="https://squarebrowser.com/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SquareBrowser, the Android browser with a daily limit">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1A3324">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="preload" href="/assets/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>try{var t=localStorage.getItem('sb-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://squarebrowser.com/#org","name":"SquareBrowser","url":"https://squarebrowser.com/","logo":"https://squarebrowser.com/icon.png","sameAs":["https://github.com/MohiuddinSumon/square-browser","https://play.google.com/store/apps/details?id=com.squarebrowser.app"]},{"@type":"Article","headline":"How to Reduce Screen Time on Android Without Relying on Willpower","description":"Willpower runs out. Five changes to your Android phone that cut screen time by design: hard limits, Strict Mode, visible history, a quieter home screen and phone-free hours.","image":"https://squarebrowser.com/assets/social-card.png","author":{"@id":"https://squarebrowser.com/#org"},"publisher":{"@id":"https://squarebrowser.com/#org"},"datePublished":"2026-04-24","dateModified":"2026-12-27","mainEntityOfPage":"https://squarebrowser.com/blog/how-to-reduce-screen-time-android"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://squarebrowser.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://squarebrowser.com/blog"},{"@type":"ListItem","position":3,"name":"How to Reduce Screen Time on Android Without Relying on Willpower","item":"https://squarebrowser.com/blog/how-to-reduce-screen-time-android"}]}]}</script>
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
-
-  <nav>
-    <div class="nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="/icon.png" alt="SB">
-        <span class="nav-logo-name">SquareBrowser</span>
-      </a>
-      <div class="nav-right">
-        <a href="/blog/" class="nav-link">Blog</a>
-        <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
-        <a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app" class="nav-cta">Download Free</a>
-      </div>
-    </div>
-  </nav>
-
-  <article class="article-wrap">
-    <p class="breadcrumb"><a href="/">Home</a> / <a href="/blog/">Blog</a> / Screen Time</p>
-
-    <div class="article-meta">
-      <span class="article-cat">Digital Wellness</span>
-      <span class="article-time">April 2026 · 6 min read</span>
-    </div>
-
-    <h1>How to Reduce Screen Time on Android Without Relying on Willpower</h1>
-
-    <p class="article-intro">Willpower is the wrong tool for reducing phone use. It's finite, unreliable, and pits you against some of the most sophisticated behavioral engineering ever created. Here's what actually works.</p>
-
-    <h2>Why willpower fails you every time</h2>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><img src="/assets/icon-96.png" alt="" width="34" height="34">SquareBrowser</a>
+    <nav aria-label="Main"><a class="long" href="/#guides">Guides</a><a href="/blog" aria-current="page">Blog</a><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dblog-nav">Get the app</a></nav>
+    <button class="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div></header>
+  <main id="main">
+<article class="article">
+<p class="crumbs"><a href="/">Home</a> / <a href="/blog">Blog</a></p>
+<h1>How to Reduce Screen Time on Android Without Relying on Willpower</h1>
+<p class="date"><time datetime="2026-04-24">April 24, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time>. 6 min read.</p>
+<p class="lede">Willpower is the wrong tool for reducing phone use. It's finite, unreliable, and pits you against some of the most sophisticated behavioral engineering ever created. Here's what actually works.</p>
+<h2>Why willpower fails you every time</h2>
     <p>Every time you pick up your phone and open a browser or social app, you're competing against teams of engineers, psychologists, and data scientists whose only job is to keep you engaged. Variable reward schedules, infinite scroll, notification timing, red icons — all of it is specifically designed to bypass rational decision-making and hook into your brain's dopamine system.</p>
     <p>Trying to resist this with willpower is like trying to hold your breath underwater indefinitely. You might manage for a while, but eventually you'll come up for air — and when you do, you'll often overcorrect and binge.</p>
     <p>The answer isn't stronger willpower. <strong>The answer is changing your environment so you don't need willpower.</strong></p>
@@ -149,10 +46,10 @@
     <p>Systems beat willpower because they work even when you're tired, stressed, or emotionally depleted. A good system makes the behaviour you want easier and the behaviour you don't want harder. Here are the most effective ones for reducing phone screen time on Android.</p>
 
     <h3>1. Use hard time limits — not gentle reminders</h3>
-    <p>Android's built-in Digital Wellbeing lets you set app timers, but when the limit is up, it just shows a notification you can easily dismiss. That's a soft limit, and soft limits don't work when you're mid-scroll and your brain is flooded with dopamine.</p>
-    <p><strong>Hard limits — ones you can't easily bypass in the moment — are dramatically more effective.</strong> This is the core idea behind SquareBrowser's daily browsing limit. You set a number (30 minutes, 1 hour, whatever fits your life), and when it's up, the browser pauses. You can extend by 10 minutes once, but that small friction is often enough to make you stop.</p>
+    <p>Android's built-in Digital Wellbeing pauses an app when its timer runs out, but you can remove the timer in a few taps. That makes it easy to argue with when you're mid-scroll.</p>
+    <p><strong>A limit you can't easily bypass in the moment is harder to talk yourself out of.</strong> This is the core idea behind SquareBrowser's daily browsing limit. You set a number (30 minutes, 1 hour, whatever fits your life), and when it's up, the browser pauses. You can add 10 minutes, up to three times a day, but that small friction is often enough to make you stop.</p>
 
-    <div class="callout">
+    <div class="note">
       <p><strong>Key insight:</strong> The goal isn't to never use your phone. It's to use it intentionally. A limit that forces a pause gives your prefrontal cortex a chance to catch up to your limbic system and ask: "Do I actually want to keep doing this?"</p>
     </div>
 
@@ -179,65 +76,26 @@
     <ol>
       <li><strong>Week 1:</strong> Set a daily browsing limit of 2 hours. Don't change anything else. Just notice how often you hit it.</li>
       <li><strong>Week 2:</strong> Reduce the limit to 90 minutes. Enable Strict Mode on your two most challenging days of the week.</li>
-      <li><strong>Week 3:</strong> Review your usage stats. Which sites are consuming the most time? Set more specific limits if needed.</li>
+      <li><strong>Week 3:</strong> Review your usage stats. Which sites are consuming the most time? Block the one you'd rather not open at all.</li>
       <li><strong>Week 4:</strong> Create one phone-free zone at home. Keep the limits in place.</li>
     </ol>
     <p>Most people find that after 4–6 weeks, their relationship with their phone shifts meaningfully — not because their willpower got stronger, but because their systems got smarter.</p>
 
-    <div class="callout">
+    <div class="note">
       <p><strong>Remember:</strong> The goal isn't to have perfect days. It's to have better average days. One afternoon of over-scrolling doesn't undo three weeks of good habits. The permanent history is there to show you the trend, not to punish individual days.</p>
     </div>
 
     <h2>The tool that makes all of this easier</h2>
     <p>SquareBrowser combines the most effective system-based tools in one free app: daily time limits, Strict Mode, permanent usage history, and built-in stats — all stored locally on your device with no tracking or data collection. It's not a replacement for mindfulness, but it's the scaffolding that makes mindfulness more achievable.</p>
-
-    <div class="app-cta">
-      <div class="app-cta-inner">
-        <h3>Start browsing with intention today</h3>
-        <p>Free, open source, no ads. Available on Android.</p>
-        <a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.92 20.16,13.19L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/></svg>
-          Download Free on Google Play
-        </a>
-      </div>
-    </div>
-
-    <div class="related">
-      <h3 class="related-title">More from the blog</h3>
-      <div class="related-grid">
-        <a href="/blog/permanent-history-accountability" class="related-card">
-          <div class="related-cat">Accountability</div>
-          <div class="related-title-card">Why a Browser That Won't Let You Delete Your History Changed Everything</div>
-        </a>
-        <a href="/blog/internet-addiction-how-to-break-free" class="related-card">
-          <div class="related-cat">Phone Addiction</div>
-          <div class="related-title-card">The Science of Internet Addiction — and the Simple Tools That Actually Help</div>
-        </a>
-      </div>
-    </div>
-  </article>
-
-  <footer>
-    <div class="footer-inner">
-      <span class="footer-copy">© 2026 SquareBrowser · Free, open source, and private.</span>
-      <div class="footer-links">
-        <a href="/privacy">Privacy Policy</a>
-        <a href="/terms">Terms</a>
-        <a href="https://github.com/MohiuddinSumon/square-browser">GitHub</a>
-      </div>
-    </div>
-  </footer>
-
-  <script>
-    const btn = document.getElementById('themeBtn');
-    const html = document.documentElement;
-    if (localStorage.getItem('sb-theme') === 'dark') { html.setAttribute('data-theme','dark'); btn.textContent = '☀️'; }
-    btn.addEventListener('click', () => {
-      const dark = html.getAttribute('data-theme') === 'dark';
-      html.setAttribute('data-theme', dark ? 'light' : 'dark');
-      btn.textContent = dark ? '🌙' : '☀️';
-      localStorage.setItem('sb-theme', dark ? 'light' : 'dark');
-    });
-  </script>
+<aside class="cta forest"><h2>Give your browsing a limit</h2><p>SquareBrowser is a free Android browser with a daily limit, Strict Mode and a private history.</p><a class="button" href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dblog-how">Get it free on Google Play</a></aside>
+<h2>Read next</h2>
+<ul class="links"><li><a href="/blog/permanent-history-accountability"><strong>Why a Browser That Won’t Let You Delete Your History Changes How You Browse</strong><span>What clearing your history really does, why a permanent record makes browsing more deliberate, and how to keep one without giving up your privacy.</span></a></li><li><a href="/daily-time-limit-browser"><strong>A browser with a daily time limit</strong><span>Set your minutes, and what happens when they run out</span></a></li><li><a href="/block-websites-on-android"><strong>How to block websites on Android</strong><span>Four ways, what each one covers and where it leaks</span></a></li></ul>
+</article>
+  </main>
+  <footer lang="en"><div class="wrap">
+    <div class="cols"><div><h2>Guides</h2><ul><li><a href="/daily-time-limit-browser">Daily time limit</a></li><li><a href="/accountability-browser">Accountability browser</a></li><li><a href="/block-websites-on-android">Block websites on Android</a></li><li><a href="/browser-without-incognito">Browser without incognito</a></li><li><a href="/digital-wellbeing-alternative">Digital Wellbeing alternative</a></li></ul></div><div><h2>SquareBrowser</h2><ul><li><a href="https://play.google.com/store/apps/details?id=com.squarebrowser.app&amp;referrer=utm_source%3Dsquarebrowser.com%26utm_medium%3Dwebsite%26utm_campaign%3Dfooter">Google Play</a></li><li><a href="https://github.com/MohiuddinSumon/square-browser">Source code</a></li><li><a href="/blog">Blog</a></li><li><a href="/bn" lang="bn">বাংলা</a></li></ul></div><div><h2>Help and legal</h2><ul><li><a href="https://github.com/MohiuddinSumon/square-browser/issues">Report a problem</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of service</a></li><li><a href="https://wise.com/pay/me/mdmohiuddina3">Support the project</a></li></ul></div><div><h2>Other projects</h2><ul><li><a href="https://loveledger.squarebrowser.com/">LoveLedger</a></li><li><a href="https://logbook.squarebrowser.com/">Logbook</a></li><li><a href="https://salahdaily.squarebrowser.com/">Salah Daily</a></li><li><a href="https://www.fellowcoder.com/">Fellow Coder</a></li></ul></div></div>
+    <p class="small">SquareBrowser is free and open source under the MIT license. Google Play and Android are trademarks of Google LLC.</p>
+  </div></footer>
+  <script src="/assets/site.js" defer></script>
 </body>
 </html>

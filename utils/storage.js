@@ -6,49 +6,41 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const HISTORY_KEY = '@squarebrowser_history';
+import { createHistoryStore } from './historyStore';
+
 const BOOKMARKS_KEY = '@squarebrowser_bookmarks';
 
-/**
- * Save a history entry (append-only)
- * @param {Object} entry - History entry with { id, url, title, timestamp, visitCount }
- */
-export const saveHistory = async (entry) => {
-  try {
-    const existingHistory = await loadHistory();
-    const updatedHistory = [...existingHistory, entry];
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
-    return true;
-  } catch (error) {
-    console.error('Error saving history:', error);
-    return false;
-  }
+// Read-change-write on one key has to run one at a time, or two saves at the same moment
+// (two tabs, or a page change plus the app closing) overwrite each other.
+let writeQueue = Promise.resolve();
+const oneAtATime = (task) => {
+  const run = writeQueue.then(task);
+  writeQueue = run.catch(() => {});
+  return run;
 };
 
-/**
- * Load all history entries
- * @returns {Array} Array of history entries
- */
-export const loadHistory = async () => {
-  try {
-    const historyJson = await AsyncStorage.getItem(HISTORY_KEY);
-    if (historyJson) {
-      return JSON.parse(historyJson);
-    }
-    return [];
-  } catch (error) {
-    console.error('Error loading history:', error);
-    return [];
-  }
+const historyStore = createHistoryStore(AsyncStorage);
+
+/** Load all history entries, oldest first. */
+export const loadHistory = () => historyStore.load();
+
+/** Record a visit (append-only). Resolves to the updated list, or null if it wasn't saved. */
+export const appendHistory = (url, title) => historyStore.append(url, title);
+
+// Throws when the saved bookmarks can't be read, so a save never replaces them with a
+// near-empty list.
+const readBookmarks = async () => {
+  const json = await AsyncStorage.getItem(BOOKMARKS_KEY);
+  return json ? JSON.parse(json) : [];
 };
 
 /**
  * Save a bookmark
  * @param {Object} bookmark - Bookmark object with { id, url, title, timestamp }
  */
-export const saveBookmark = async (bookmark) => {
+export const saveBookmark = (bookmark) => oneAtATime(async () => {
   try {
-    const existingBookmarks = await loadBookmarks();
+    const existingBookmarks = await readBookmarks();
     // Check if bookmark already exists
     const exists = existingBookmarks.some(b => b.url === bookmark.url);
     if (!exists) {
@@ -61,16 +53,16 @@ export const saveBookmark = async (bookmark) => {
     console.error('Error saving bookmark:', error);
     return false;
   }
-};
+});
 
 /**
  * Add many bookmarks at once (import), skipping URLs that are already saved
  * @param {Array} bookmarks - [{ id, url, title, timestamp }]
  * @returns {number} How many were added
  */
-export const saveBookmarks = async (bookmarks) => {
+export const saveBookmarks = (bookmarks) => oneAtATime(async () => {
   try {
-    const existing = await loadBookmarks();
+    const existing = await readBookmarks();
     const known = new Set(existing.map(b => b.url));
     const added = bookmarks.filter(b => !known.has(b.url) && known.add(b.url));
     if (added.length > 0) {
@@ -81,15 +73,15 @@ export const saveBookmarks = async (bookmarks) => {
     console.error('Error saving bookmarks:', error);
     return 0;
   }
-};
+});
 
 /**
  * Remove a bookmark by ID
  * @param {string} id - Bookmark ID to remove
  */
-export const removeBookmark = async (id) => {
+export const removeBookmark = (id) => oneAtATime(async () => {
   try {
-    const existingBookmarks = await loadBookmarks();
+    const existingBookmarks = await readBookmarks();
     const updatedBookmarks = existingBookmarks.filter(b => b.id !== id);
     await AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(updatedBookmarks));
     return true;
@@ -97,7 +89,7 @@ export const removeBookmark = async (id) => {
     console.error('Error removing bookmark:', error);
     return false;
   }
-};
+});
 
 /**
  * Load all bookmarks
@@ -141,7 +133,7 @@ const USAGE_KEY = '@squarebrowser_usage';
  * @param {string} domain - Domain name
  * @param {number} duration - Duration in milliseconds to add
  */
-export const saveUsage = async (date, domain, duration) => {
+export const saveUsage = (date, domain, duration) => oneAtATime(async () => {
   try {
     const usageDataJson = await AsyncStorage.getItem(USAGE_KEY);
     const usageData = usageDataJson ? JSON.parse(usageDataJson) : {};
@@ -162,7 +154,7 @@ export const saveUsage = async (date, domain, duration) => {
     console.error('Error saving usage:', error);
     return false;
   }
-};
+});
 
 /**
  * Load usage statistics for a specific date
@@ -291,7 +283,7 @@ export const loadTimerSettings = async () => {
 /**
  * Save daily timer record
  * @param {string} date - YYYY-MM-DD
- * @param {Object} record - { totalMs, reminderDismissed }
+ * @param {Object} record - { totalMs, extensionMs }
  */
 export const saveTimerDaily = async (date, record) => {
   try {
@@ -306,7 +298,7 @@ export const saveTimerDaily = async (date, record) => {
 /**
  * Load daily timer record
  * @param {string} date - YYYY-MM-DD
- * @returns {Object} { totalMs, reminderDismissed, date }
+ * @returns {Object} { totalMs, extensionMs, date }
  */
 export const loadTimerDaily = async (date) => {
   try {
@@ -314,10 +306,10 @@ export const loadTimerDaily = async (date) => {
     if (json) {
       return JSON.parse(json);
     }
-    return { totalMs: 0, reminderDismissed: false, date };
+    return { totalMs: 0, extensionMs: 0, date };
   } catch (error) {
     console.error('Error loading timer daily:', error);
-    return { totalMs: 0, reminderDismissed: false, date };
+    return { totalMs: 0, extensionMs: 0, date };
   }
 };
 

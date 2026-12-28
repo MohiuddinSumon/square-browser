@@ -32,10 +32,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Export history (CSV or web page) and bookmarks; import bookmarks from any browser.
 - Weekly summary you can send to an accountability partner (no servers involved).
 
+- Forward button in the bottom bar, and Share and Rate rows in Settings.
+- Home shows time used today, what is left of the limit and the sites that took the most time.
+
 ### Changed
+- New look for every screen, with readable contrast in light and dark mode and labels for screen readers.
+- Settings are grouped, with limits first.
+- Site icons are drawn on the phone. They used to be fetched from google.com, which revealed bookmarked and most-visited domains.
 - Moved project documentation into the `docs/` directory.
 
 ### Fixed
+- Long histories no longer risk being lost: history is saved in parts that Android can always read back.
+- The daily limit resets at midnight on the phone's clock (it used UTC), and extra minutes survive a restart.
+- A bookmark or history entry with a malformed address no longer crashes the home screen.
+- The bottom URL bar no longer covers the end of a page.
+- Bookmarks keep the page's title.
 - Resolved bottom navigation overflow.
 - Fixed the new tab bottom overlay issue.
 - Fixed login errors on sites with strict bot protection (such as OLX) when Enhanced Compatibility is on.
