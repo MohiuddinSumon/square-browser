@@ -2,7 +2,7 @@
     "expo":  {
                  "name":  "SquareBrowser",
                  "slug":  "SquareBrowser",
-                 "version":  "1.0.10",
+                 "version":  "1.0.11",
                  "orientation":  "default",
                  "icon":  "./assets/icon.png",
                  "userInterfaceStyle":  "light",
@@ -12,7 +12,7 @@
                          },
                  "android":  {
                                  "package":  "com.squarebrowser.app",
-                                 "versionCode":  10,
+                                 "versionCode":  11,
                                  "adaptiveIcon":  {
                                                       "foregroundImage":  "./assets/adaptive-icon.png",
                                                       "backgroundColor":  "#ffffff"
