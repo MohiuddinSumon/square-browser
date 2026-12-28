@@ -122,7 +122,7 @@ All data is stored locally using AsyncStorage with consistent prefixes:
 - `@squarebrowser_search_engine`, `@squarebrowser_dark_pages`, `@squarebrowser_text_zoom` - Browser settings
 - `@squarebrowser_schedules`, `@squarebrowser_blocking`, `@squarebrowser_commitment`, `@squarebrowser_pending_changes` - Accountability settings
 
-Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. Never save over data after a failed read. Checked by `npm run check:storage`.
+Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. At startup, simple settings are read together (`SETTING_KEYS` in BrowserContext) and history loads last, after the tabs are ready. Never save over data after a failed read. Checked by `npm run check:storage`.
 
 ### UI building blocks
 `theme.js` holds the palette (contrast checked by `npm run check:theme`). Lists and settings use `Section`, `Row` and `Chip` from `components/SettingsList.js`; search boxes use `SearchField`; `ErrorBoundary` wraps the navigator. Site icons are `components/SiteIcon.js` letter tiles: **never fetch favicons**, since that tells a server which sites the user visits. See `docs/DESIGN_CRITIQUE.md`.

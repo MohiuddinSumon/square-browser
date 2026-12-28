@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The quote on Home has its own card.
+- The app opens faster: tabs no longer wait for the whole history to load, and settings are read in one go.
 - Pages reporting their loading state no longer re-render every open tab.
 - New look for every screen, with readable contrast in light and dark mode and labels for screen readers.
 - Settings are grouped, with limits first.
