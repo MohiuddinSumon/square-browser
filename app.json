@@ -8,7 +8,12 @@
                  "userInterfaceStyle":  "light",
                  "ios":  {
                              "supportsTablet":  true,
-                             "bundleIdentifier":  "com.squarebrowser.app"
+                             "bundleIdentifier":  "com.squarebrowser.app",
+                             "infoPlist":  {
+                                               "NSCameraUsageDescription":  "Websites you allow can use the camera, for example for video calls or ID checks.",
+                                               "NSMicrophoneUsageDescription":  "Websites you allow can use the microphone, for example for calls.",
+                                               "NSLocationWhenInUseUsageDescription":  "Websites you allow can see your location, for example for maps."
+                                           }
                          },
                  "android":  {
                                  "package":  "com.squarebrowser.app",

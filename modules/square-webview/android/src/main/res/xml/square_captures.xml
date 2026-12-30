@@ -1,0 +1,4 @@
+<paths>
+  <!-- Only photos and videos taken for an upload (FileChooser.kt). -->
+  <cache-path name="captures" path="captures/" />
+</paths>

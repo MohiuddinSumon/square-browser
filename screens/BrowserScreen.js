@@ -27,7 +27,8 @@ import { darkPagesScript } from './darkPagesScript';
 import { DOWNLOAD_SCRIPT } from './downloadScript';
 import { saveBase64ToDownloads, fileNameFor } from '../modules/square-downloads';
 import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefreshScript';
-import { SquareWebView, isNativeWebViewAvailable } from '../modules/square-webview';
+import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission } from '../modules/square-webview';
+import { createSitePermissions } from '../utils/sitePermissions';
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
 import { checkAdultPage } from '../utils/adultText';
@@ -309,6 +310,48 @@ const getExternalAppLink = (url = '') => {
   }
   return { label: appName(scheme), openUrl: url };
 };
+
+const ANDROID_PERMISSIONS = {
+  camera: ['android.permission.CAMERA'],
+  microphone: ['android.permission.RECORD_AUDIO'],
+  // Android lets the user give only the approximate location; that is enough for a site.
+  location: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'],
+};
+
+// Updated by BrowserScreen, so the prompts follow the chosen language.
+let permissionText = (key) => key;
+
+/** A website asks for the camera, microphone or location. See utils/sitePermissions.js. */
+const sitePermissions = createSitePermissions({
+  respond: answerSitePermission,
+
+  ask: (origin, kinds) => new Promise((resolve) => {
+    const t = permissionText;
+    const site = hostOf(origin);
+    const [title, icon] = kinds.includes('location') ? ['permissionLocation', 'location-outline']
+      : kinds.length > 1 ? ['permissionCameraMicrophone', 'videocam-outline']
+        : kinds[0] === 'camera' ? ['permissionCamera', 'camera-outline'] : ['permissionMicrophone', 'mic-outline'];
+    showDialog(t(`browser.${title}`, { site }), t('browser.permissionMessage'), [
+      { text: t('browser.permissionAllow'), onPress: () => resolve(true) },
+      { text: t('browser.permissionDeny'), style: 'cancel', onPress: () => resolve(false) },
+    ], { icon, onDismiss: () => resolve(false) });
+  }),
+
+  askSystem: async (kinds) => {
+    const results = await PermissionsAndroid.requestMultiple(kinds.flatMap((kind) => ANDROID_PERMISSIONS[kind]));
+    const has = (kind) => ANDROID_PERMISSIONS[kind].some((p) => results[p] === PermissionsAndroid.RESULTS.GRANTED);
+    const missing = kinds.filter((kind) => !has(kind));
+    // Android stops showing its own prompt after two refusals; only its settings can undo that.
+    if (missing.some((kind) => ANDROID_PERMISSIONS[kind].some((p) => results[p] === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN))) {
+      const t = permissionText;
+      showDialog(t('browser.permissionOffTitle'), t('browser.permissionOffMessage'), [
+        { text: t('browser.permissionOpenSettings'), onPress: () => Linking.openSettings() },
+        { text: t('common.cancel'), style: 'cancel' },
+      ], { icon: 'settings-outline', key: 'permissionOff' });
+    }
+    return missing.length === 0;
+  },
+});
 
 let externalPromptVisible = false;
 
@@ -1046,6 +1089,7 @@ true;
           // The event target is the native view tag the native modules need.
           viewTag.current = e.nativeEvent.target;
           attachToWebView(viewTag.current);
+          sitePermissions.forgetRefusals();
           setIsLoading(true);
           setLoadProgress(0.1);
         }}
@@ -1107,6 +1151,7 @@ true;
         allowsFullscreenVideo={true}
         mediaPlaybackRequiresUserAction={false}
         domStorageEnabled={true}
+        geolocationEnabled={true}
         allowsBackForwardNavigationGestures={true}
         sharedCookiesEnabled={Platform.OS !== 'web'}
         thirdPartyCookiesEnabled={Platform.OS !== 'web'}
@@ -1299,6 +1344,8 @@ const BrowserScreen = ({ navigation }) => {
   const mediaTabs = useRef(new Map());
   const currentMediaTab = useRef(null);
   const askedNotificationPermission = useRef(false);
+  permissionText = t;
+  useEffect(() => addSitePermissionListener(sitePermissions.handle), []);
   const stopTimer = useRef(null);
 
   const syncPlayback = useCallback(() => {
