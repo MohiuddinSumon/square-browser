@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Photo and video uploads can use the camera directly: "Take a photo" buttons open it, and other photo uploads offer it next to the file picker.
 - Websites can ask for the camera, microphone and location (video calls, ID checks, maps). SquareBrowser asks you first, for each site; before, every request was refused without a word.
 - Native ad, pop-under and tracker blocking with a bundled offline domain list.
 - Background audio playback with a media notification.

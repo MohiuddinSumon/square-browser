@@ -15,7 +15,12 @@ class SquareWebViewModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SquareWebView")
 
-    // The file picker for <input type="file"> reports back here.
+    OnCreate {
+      // Before any page can take a new one.
+      appContext.reactContext?.let { FileChooser.deleteCaptures(it) }
+    }
+
+    // The file picker or camera for <input type="file"> reports back here.
     OnActivityResult { _, payload ->
       FileChooser.onResult(payload.requestCode, payload.resultCode, payload.data)
     }

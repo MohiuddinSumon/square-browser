@@ -68,6 +68,10 @@
 <h2>6b. Files and permissions</h2>
 <p class="note">File upload opens Android's picker in both engines. Download: the new engine shows "Downloading …" and the file lands in Downloads. Location, camera, microphone: both engines show SquareBrowser's prompt, then Android's the first time. After "Don't Allow" the same button fails quietly until you reload; after "Allow" it works without asking. Camera and microphone need this page on https or localhost.</p>
 <label class="btn">File upload <input type="file"></label>
+<label class="btn">Photo upload (picker + camera) <input type="file" accept="image/*" onchange="showPhoto(this)"></label>
+<label class="btn">Take a photo (camera) <input type="file" accept="image/*" capture="environment" onchange="showPhoto(this)"></label>
+<label class="btn">Photo or video <input type="file" accept="image/*,video/*" onchange="showPhoto(this)"></label>
+<img id="photo" style="max-width: 100%">
 <a class="btn" href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" download>Download a file</a>
 <button onclick="navigator.geolocation.getCurrentPosition(function(p){ log('location ok'); }, function(e){ log('location error: ' + e.message); })">Ask for location</button>
 <button onclick="askMedia({ video: true })">Ask for camera</button>
@@ -84,6 +88,12 @@
 <div style="height: 60vh"></div>
 
 <script>
+  function showPhoto(input) {
+    var f = input.files[0];
+    if (!f) { log('no file'); return; }
+    log('file: ' + f.name + ', ' + f.type + ', ' + f.size + ' bytes');
+    if (f.type.indexOf('image/') === 0) document.getElementById('photo').src = URL.createObjectURL(f);
+  }
   function askMedia(what) {
     if (!navigator.mediaDevices) { log('camera/microphone need https or localhost'); return; }
     navigator.mediaDevices.getUserMedia(what).then(function(stream) {

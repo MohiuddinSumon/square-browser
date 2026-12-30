@@ -39,7 +39,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
     },
     {
       title: '5. Camera, Microphone and Location',
-      body: 'Some websites need these, for example for video calls, ID checks or maps. SquareBrowser asks you first, for that site only, and forgets your answer when the app closes. If you allow it, the website receives the picture, sound or location directly, under its own privacy policy. SquareBrowser does not record, store or send any of it to us.',
+      body: 'Some websites need these, for example for video calls, ID checks or maps. SquareBrowser asks you first, for that site only, and forgets your answer when the app closes. If you allow it, the website receives the picture, sound or location directly, under its own privacy policy. SquareBrowser does not record, store or send any of it to us. A photo or video you take for an upload stays in the app\'s private temporary storage so the website can receive it, and is deleted the next time the app starts.',
     },
   ];
 

@@ -321,7 +321,7 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
 
     // <input type="file">
     override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams?) =
-      FileChooser.open(appContext.currentActivity, callback, params)
+      FileChooser.open(appContext, callback, params)
 
     // Camera, microphone, location: the user is asked, per site. See SitePermissions.
     override fun onPermissionRequest(request: PermissionRequest) =
