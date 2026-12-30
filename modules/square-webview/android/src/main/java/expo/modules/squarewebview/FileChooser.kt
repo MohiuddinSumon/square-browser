@@ -11,7 +11,7 @@ import android.webkit.WebChromeClient
 /**
  * <input type="file">: opens Android's file picker and hands the chosen files back to the page.
  * One picker at a time; the result arrives through SquareWebViewModule's OnActivityResult.
- * No camera capture (SquareBrowser has no camera permission), but the picker can pick photos.
+ * No camera capture, but the picker can pick photos.
  */
 object FileChooser {
   const val REQUEST_CODE = 0x5B01

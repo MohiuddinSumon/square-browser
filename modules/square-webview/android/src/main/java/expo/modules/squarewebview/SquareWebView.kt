@@ -323,13 +323,15 @@ class SquareWebView(context: Context, appContext: AppContext) : ExpoView(context
     override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams?) =
       FileChooser.open(appContext.currentActivity, callback, params)
 
-    // SquareBrowser has no camera, microphone or location permission: sites are told no, the
-    // same as with the old engine. Explicit so a future library default can't change that.
-    override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+    // Camera, microphone, location: the user is asked, per site. See SitePermissions.
+    override fun onPermissionRequest(request: PermissionRequest) =
+      SitePermissions.onPermissionRequest(webView, request)
 
-    override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
-      callback?.invoke(origin, false, false)
-    }
+    override fun onPermissionRequestCanceled(request: PermissionRequest) =
+      SitePermissions.onPermissionRequestCanceled(request)
+
+    override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
+      SitePermissions.onGeolocationRequest(webView, origin, callback)
 
     // Without this, Android draws a grey "play" placeholder for videos without a poster.
     override fun getDefaultVideoPoster(): Bitmap? = Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888)

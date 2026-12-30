@@ -45,6 +45,18 @@ export const isAdultHost = (host, allowed = []) =>
   // Also false in a dev build made before the list existed.
   (nativeModule?.isAdultHost ? nativeModule.isAdultHost(host, allowed) : false);
 
+/**
+ * Calls handler({ id, origin, kinds: ['camera' | 'microphone' | 'location'] }) when a website asks
+ * for one of them, with either engine. Each must be answered with answerSitePermission(id, allow).
+ * Without a listener every site is refused. Returns the unsubscribe function.
+ */
+export const addSitePermissionListener = (handler) => {
+  if (!nativeModule?.answerSitePermission) return () => {}; // older dev build
+  const subscription = nativeModule.addListener('onSitePermission', handler);
+  return () => subscription.remove();
+};
+export const answerSitePermission = (id, allow) => nativeModule.answerSitePermission(id, allow);
+
 const NO_HOSTS = [];
 
 export const SquareWebView = forwardRef(function SquareWebView(

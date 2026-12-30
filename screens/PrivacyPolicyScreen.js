@@ -37,13 +37,17 @@ const PrivacyPolicyScreen = ({ navigation }) => {
       title: '4. Data Collection',
       body: 'We do not collect or sell your data to third parties. Your data is yours, kept on your device for your own accountability.',
     },
+    {
+      title: '5. Camera, Microphone and Location',
+      body: 'Some websites need these, for example for video calls, ID checks or maps. SquareBrowser asks you first, for that site only, and forgets your answer when the app closes. If you allow it, the website receives the picture, sound or location directly, under its own privacy policy. SquareBrowser does not record, store or send any of it to us.',
+    },
   ];
 
   return (
     <View style={[styles.safeArea, { backgroundColor: colors.groupedBackground }]}>
       <ScreenHeader title={t('settings.privacy')} onBack={() => navigation.goBack()} />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={[styles.date, { color: colors.textSecondary }]}>Last Updated: January 4, 2026</Text>
+        <Text style={[styles.date, { color: colors.textSecondary }]}>Last Updated: December 30, 2026</Text>
 
         {sections.map((section, index) => (
           <View key={index} style={styles.section}>

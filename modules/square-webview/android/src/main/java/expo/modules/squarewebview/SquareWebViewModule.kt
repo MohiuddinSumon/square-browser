@@ -1,6 +1,8 @@
 // Copyright (c) 2025 SquareBrowser Contributors
 package expo.modules.squarewebview
 
+import android.os.Handler
+import android.os.Looper
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -22,6 +24,20 @@ class SquareWebViewModule : Module() {
     Function("isAdultHost") { host: String, allowed: List<String> ->
       appContext.reactContext?.let { AdultList.matches(it, host, allowed.toSet()) } ?: false
     }
+
+    // A website asks for the camera, microphone or location: { id, origin, kinds }.
+    Events("onSitePermission")
+    OnStartObserving("onSitePermission") {
+      SitePermissions.ask = { request -> sendEvent("onSitePermission", request) }
+    }
+    OnStopObserving("onSitePermission") { SitePermissions.ask = null }
+    OnDestroy {
+      SitePermissions.ask = null
+      Handler(Looper.getMainLooper()).post { SitePermissions.refuseAll() }
+    }
+    AsyncFunction("answerSitePermission") { id: Int, allow: Boolean ->
+      SitePermissions.respond(id, allow)
+    }.runOnQueue(Queues.MAIN)
 
     View(SquareWebView::class) {
       Events(

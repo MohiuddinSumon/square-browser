@@ -66,10 +66,14 @@
 <p class="note">Both engines: fullscreen turns the phone to landscape with a rotate button top right, and back leaves fullscreen. With Background Playback on, start the video, then leave the app: it keeps playing and the notification controls work.</p>
 <video controls playsinline width="100%" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
 <h2>6b. Files and permissions</h2>
-<p class="note">File upload opens Android's picker in both engines. Download: the new engine shows "Downloading …" and the file lands in Downloads. Location: both engines say no (SquareBrowser has no location permission).</p>
+<p class="note">File upload opens Android's picker in both engines. Download: the new engine shows "Downloading …" and the file lands in Downloads. Location, camera, microphone: both engines show SquareBrowser's prompt, then Android's the first time. After "Don't Allow" the same button fails quietly until you reload; after "Allow" it works without asking. Camera and microphone need this page on https or localhost.</p>
 <label class="btn">File upload <input type="file"></label>
 <a class="btn" href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" download>Download a file</a>
 <button onclick="navigator.geolocation.getCurrentPosition(function(p){ log('location ok'); }, function(e){ log('location error: ' + e.message); })">Ask for location</button>
+<button onclick="askMedia({ video: true })">Ask for camera</button>
+<button onclick="askMedia({ audio: true })">Ask for microphone</button>
+<button onclick="askMedia({ video: true, audio: true })">Ask for both</button>
+<video id="cam" autoplay playsinline muted width="100%"></video>
 
 <h2>7. Pull to refresh</h2>
 <p class="note">Pull down from the top: the counter below goes up by one per refresh. Old engine: SquareBrowser's own spinner. New engine: Android's standard spinner.</p>
@@ -80,6 +84,14 @@
 <div style="height: 60vh"></div>
 
 <script>
+  function askMedia(what) {
+    if (!navigator.mediaDevices) { log('camera/microphone need https or localhost'); return; }
+    navigator.mediaDevices.getUserMedia(what).then(function(stream) {
+      log('ok: ' + stream.getTracks().map(function(t) { return t.kind; }).join(' + '));
+      document.getElementById('cam').srcObject = stream;
+      setTimeout(function() { stream.getTracks().forEach(function(t) { t.stop(); }); }, 5000);
+    }, function(e) { log('error: ' + e.name + ' ' + e.message); });
+  }
   var step = 0;
   function log(m) { document.getElementById('log').textContent += m + '\n'; }
   function row(label, ok, okText, badText) {

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Websites can ask for the camera, microphone and location (video calls, ID checks, maps). SquareBrowser asks you first, for each site; before, every request was refused without a word.
 - Native ad, pop-under and tracker blocking with a bundled offline domain list.
 - Background audio playback with a media notification.
 - Fullscreen video with landscape rotation and a rotate button.
