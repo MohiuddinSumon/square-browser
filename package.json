@@ -10,6 +10,7 @@
                     "check:i18n":  "node scripts/check-i18n.js",
                     "check:adult":  "node scripts/check-adult.js",
                     "check:permissions":  "node scripts/check-permissions.js",
+                    "check:popups":  "node scripts/check-popups.js",
                     "check:protection":  "node scripts/check-protection.js",
                     "check:siteapp":  "node scripts/check-siteapp.js",
                     "check:storage":  "node scripts/check-storage.js",

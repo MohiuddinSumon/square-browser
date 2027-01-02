@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- With Ad Blocker on, buttons and links that open a new window work again when you tap them: app links such as WhatsApp ask to open the app, and pages of the same site open in a new tab. Popups to other websites stay blocked.
+
 ### Added
 - Photo and video uploads can use the camera directly: "Take a photo" buttons open it, and other photo uploads offer it next to the file picker.
 - Websites can ask for the camera, microphone and location (video calls, ID checks, maps). SquareBrowser asks you first, for each site; before, every request was refused without a word.
