@@ -11,6 +11,7 @@
                     "check:adult":  "node scripts/check-adult.js",
                     "check:permissions":  "node scripts/check-permissions.js",
                     "check:protection":  "node scripts/check-protection.js",
+                    "check:siteapp":  "node scripts/check-siteapp.js",
                     "check:storage":  "node scripts/check-storage.js",
                     "check:theme":  "node scripts/check-theme.js",
                     "postinstall":  "patch-package"
