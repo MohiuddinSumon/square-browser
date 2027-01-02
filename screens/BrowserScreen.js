@@ -25,6 +25,8 @@ import { updatePlayback, stopPlaybackService, addMediaActionListener, evaluateIn
 import { BACKGROUND_PLAY_SCRIPT } from './backgroundPlayScript';
 import { darkPagesScript } from './darkPagesScript';
 import { DOWNLOAD_SCRIPT } from './downloadScript';
+import { popupScript } from './popupScript';
+import { isPopupAllowed } from '../utils/popups';
 import { saveBase64ToDownloads, fileNameFor } from '../modules/square-downloads';
 import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefreshScript';
 import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission, setAppOrientation, moveToBackground } from '../modules/square-webview';
@@ -387,6 +389,10 @@ const promptOpenInApp = (t, { label, openUrl, packageName, fallbackUrl }, { onSt
   showDialog(t('browser.externalTitle'), t('browser.externalMessage', { label }), buttons, { icon: 'open-outline', onDismiss: done });
 };
 
+// Proves to the app that a popup request came from screens/popupScript.js in the main frame.
+const POPUP_TOKEN = Math.random().toString(36).slice(2);
+const POPUP_SCRIPT = popupScript(POPUP_TOKEN);
+
 /** Returns true if the hostname belongs to a known ad/tracking domain */
 const isAdHostname = (hostname = '') =>
   AD_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d));
@@ -396,7 +402,6 @@ const isAdHostname = (hostname = '') =>
  * Runs early so ad scripts cannot fire XHR/fetch before we override them.
  *
  * Blocks:
- *   - window.open() → null  (pop-ups, pop-unders)
  *   - fetch() to ad domains → silent no-op
  *   - XMLHttpRequest to ad domains → silent no-op
  *   - document.createElement('script') for ad domains → inert element
@@ -412,10 +417,7 @@ const AD_BLOCK_NETWORK_SCRIPT = `
       } catch(e) { return false; }
     }
 
-    // 1. Kill pop-ups and pop-unders
-    window.open = function() { return null; };
-
-    // 2. Block fetch() to ad domains
+    // 1. Block fetch() to ad domains
     var _fetch = window.fetch;
     window.fetch = function(resource, opts) {
       var url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
@@ -423,7 +425,7 @@ const AD_BLOCK_NETWORK_SCRIPT = `
       return _fetch.apply(this, arguments);
     };
 
-    // 3. Block XHR to ad domains
+    // 2. Block XHR to ad domains
     var _xhrOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function(method, url) {
       this._sqBlocked = _isAd(String(url));
@@ -434,7 +436,7 @@ const AD_BLOCK_NETWORK_SCRIPT = `
       if (!this._sqBlocked) return _xhrSend.apply(this, arguments);
     };
 
-    // 4. Block dynamic <script> injection for ad domains
+    // 3. Block dynamic <script> injection for ad domains
     var _createElement = document.createElement.bind(document);
     document.createElement = function(tag) {
       var el = _createElement(tag);
@@ -454,7 +456,7 @@ const AD_BLOCK_NETWORK_SCRIPT = `
       return el;
     };
 
-    // 5. Block location-based redirects to ad domains (used as window.open fallback)
+    // 4. Block location-based redirects to ad domains (used as window.open fallback)
     try {
       var _assign = Location.prototype.assign;
       Location.prototype.assign = function(url) {
@@ -667,6 +669,19 @@ const BrowserTab = React.memo(({
     });
     return true;
   }, [t, loadInPage]);
+
+  /** A popup the user tapped for while the ad blocker is on, see screens/popupScript.js. */
+  const lastPopup = useRef(0);
+  const handlePopupRequest = ({ url, token }) => {
+    // Only the tab on screen, and one popup at a time.
+    if (token !== POPUP_TOKEN || !adBlockEnabled || !isActive || Date.now() - lastPopup.current < 1000) return;
+    if (!isPopupAllowed(url, tab.url, isAdHostname)) return;
+    lastPopup.current = Date.now();
+    if (handleExternalLink(url)) return;
+    // Not taken over: a web page gets a new tab, an app scheme (iOS) is loaded in this one.
+    if (!/^https?:/i.test(url)) loadInPage(url);
+    else if (onOpenWindow) onOpenWindow(url);
+  };
 
   const handleNavigationStateChange = useCallback((navState) => {
     // A late report for a file this tab downloaded must not become the tab's URL again.
@@ -918,16 +933,6 @@ const BrowserTab = React.memo(({
     }).observe(document.documentElement, { childList: true, subtree: true });
   } catch(e) {}
 
-  var APP_LINK_PREFIXES = ['play.google.com/store/apps', 'wa.me/', 'api.whatsapp.com/send', 'chat.whatsapp.com/'];
-  function _isAppLink(url) {
-    try {
-      var u = new URL(url, location.href);
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return u.protocol !== 'javascript:';
-      var hp = u.hostname.replace(/^www[.]/, '') + u.pathname;
-      return APP_LINK_PREFIXES.some(function(p) { return hp.indexOf(p) === 0; });
-    } catch (e) { return false; }
-  }
-
   /* Block click-through to ad domains AND all target="_blank" pop-up attempts.
      Runs in capture phase so it fires before any page click handler. */
   document.addEventListener('click', function(e) {
@@ -939,10 +944,11 @@ const BrowserTab = React.memo(({
     if (blocked) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      /* A real app link (Play Store / WhatsApp / app scheme) in a new window: open it in this
-         tab instead so the browser can offer to open the app. */
-      if (!_isAd(href) && el.target === '_blank' && _isAppLink(href)) {
-        window.location.href = href;
+      /* A link that opens a new window goes through the same rules as window.open, including
+         the check for a real tap (screens/popupScript.js). Pages often click() such a link
+         from a button, so this click itself may be scripted. */
+      if (!_isAd(href) && el.target === '_blank' && window.__sqRequestPopup) {
+        window.__sqRequestPopup(href);
       }
     }
   }, true);
@@ -1142,6 +1148,8 @@ true;
               onMediaState(tab.id, data, (js) => evaluateInWebView(viewTag.current, js));
             } else if (data.type === 'adultCheck') {
               handleAdultCheck(data);
+            } else if (data.type === 'openWindow') {
+              handlePopupRequest(data);
             } else if (data.type === 'download' && onDownload) {
               onDownload(data);
             } else if (data.type === 'siteApp' && data.token === siteAppToken) {
@@ -1166,14 +1174,15 @@ true;
         userAgent={userAgent}
         injectedJavaScriptBeforeContentLoaded={
           (enhancedCompatEnabled ? BOT_BYPASS_SCRIPT : 'true;') +
-          (adBlockEnabled ? AD_BLOCK_NETWORK_SCRIPT : 'true;') +
+          (adBlockEnabled ? AD_BLOCK_NETWORK_SCRIPT + POPUP_SCRIPT : 'true;') +
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : 'true;') +
           darkPagesScript(darkPagesEnabled) +
           (blockAdult ? ADULT_CHECK_SCRIPT : '') +
           (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone, siteAppToken) : '')
         }
         injectedJavaScript={
-          adBlockScript + scrollTrackingScript + linkLongPressScript +
+          // Again after load: the before-load injection can miss the new document.
+          (adBlockEnabled ? POPUP_SCRIPT : '') + adBlockScript + scrollTrackingScript + linkLongPressScript +
           (usePullScript ? PULL_TO_REFRESH_SCRIPT : '') +
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : '') +
           darkPagesScript(darkPagesEnabled) +
@@ -1195,8 +1204,9 @@ true;
         javaScriptCanOpenWindowsAutomatically={false}
         mixedContentMode="compatibility"
         pullToRefreshEnabled={pullToRefreshEnabled}
-        // Popups (window.open / target="_blank"). Our JS overrides only reach the main
-        // frame on Android, so ad pop-unders from cross-origin player iframes land here.
+        // Popups (window.open / target="_blank") that reach the WebView. With the ad blocker
+        // on, popupScript.js takes the main frame's own, so what lands here is from frames
+        // (ad pop-unders from cross-origin players) and is dropped.
         // Without this handler Android hands the URL to the system browser.
         onOpenWindow={({ nativeEvent }) => {
           if (adBlockEnabled) return;
