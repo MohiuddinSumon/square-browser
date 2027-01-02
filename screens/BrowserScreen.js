@@ -675,13 +675,12 @@ const BrowserTab = React.memo(({
   const handlePopupRequest = ({ url, token }) => {
     // Only the tab on screen, and one popup at a time.
     if (token !== POPUP_TOKEN || !adBlockEnabled || !isActive || Date.now() - lastPopup.current < 1000) return;
-    const allowed = isPopupAllowed(url, tab.url, {
-      isAdHost: isAdHostname,
-      isAppLink: (link) => !!getExternalAppLink(link),
-    });
-    if (!allowed) return;
+    if (!isPopupAllowed(url, tab.url, isAdHostname)) return;
     lastPopup.current = Date.now();
-    if (!handleExternalLink(url) && onOpenWindow) onOpenWindow(url);
+    if (handleExternalLink(url)) return;
+    // Not taken over: a web page gets a new tab, an app scheme (iOS) is loaded in this one.
+    if (!/^https?:/i.test(url)) loadInPage(url);
+    else if (onOpenWindow) onOpenWindow(url);
   };
 
   const handleNavigationStateChange = useCallback((navState) => {
@@ -945,9 +944,10 @@ const BrowserTab = React.memo(({
     if (blocked) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      /* A link the user tapped that opens a new window goes through the same rules as
-         window.open (screens/popupScript.js). */
-      if (!_isAd(href) && el.target === '_blank' && e.isTrusted && window.__sqRequestPopup) {
+      /* A link that opens a new window goes through the same rules as window.open, including
+         the check for a real tap (screens/popupScript.js). Pages often click() such a link
+         from a button, so this click itself may be scripted. */
+      if (!_isAd(href) && el.target === '_blank' && window.__sqRequestPopup) {
         window.__sqRequestPopup(href);
       }
     }
@@ -1181,7 +1181,8 @@ true;
           (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone, siteAppToken) : '')
         }
         injectedJavaScript={
-          adBlockScript + scrollTrackingScript + linkLongPressScript +
+          // Again after load: the before-load injection can miss the new document.
+          (adBlockEnabled ? POPUP_SCRIPT : '') + adBlockScript + scrollTrackingScript + linkLongPressScript +
           (usePullScript ? PULL_TO_REFRESH_SCRIPT : '') +
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : '') +
           darkPagesScript(darkPagesEnabled) +

@@ -10,15 +10,18 @@ import { isPopupAllowed } from '../utils/popups.js';
 import { popupScript } from '../screens/popupScript.js';
 
 // Destination rules
-const rules = {
-  isAdHost: (h) => h === 'popads.net' || h.endsWith('.popads.net'),
-  isAppLink: (u) => /^whatsapp:|\/\/wa\.me\//.test(u),
-};
+const isAdHost = (h) => h === 'popads.net' || h.endsWith('.popads.net');
 const page = 'https://read.example.com/login';
-const allowed = (url, from = page) => isPopupAllowed(url, from, rules);
+const allowed = (url, from = page) => isPopupAllowed(url, from, isAdHost);
 
 assert.ok(allowed('https://wa.me/8801000000000'));
 assert.ok(allowed('whatsapp://send?phone=1'));
+assert.ok(allowed('https://wa.me/message/ABC'));
+assert.ok(allowed('https://play.google.com/store/apps/dev?id=1'));
+assert.ok(allowed('https://play.google.com/store/apps'));
+assert.ok(allowed('tel:123'));
+assert.ok(!allowed('https://play.google.com/about'));
+assert.ok(!allowed('https://evil.example.org/wa.me/'));
 assert.ok(allowed('https://read.example.com/help'));
 assert.ok(allowed('https://www.read.example.com/help'));
 assert.ok(allowed('https://example.com/help'));
