@@ -1,11 +1,15 @@
 // Copyright (c) 2025 SquareBrowser Contributors
 package expo.modules.squarewebview
 
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Handler
 import android.os.Looper
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.concurrent.thread
 
 /**
  * SquareBrowser's own WebView component for Android (phase 1 of replacing
@@ -30,18 +34,66 @@ class SquareWebViewModule : Module() {
       appContext.reactContext?.let { AdultList.matches(it, host, allowed.toSet()) } ?: false
     }
 
-    // A website asks for the camera, microphone or location: { id, origin, kinds }.
-    Events("onSitePermission")
+    // onSitePermission: a website asks for the camera, microphone or location: { id, origin, kinds }.
+    // onShortcutPinned: { id }. onLauncherOpen: the app's own icon brought it forward.
+    Events("onSitePermission", "onShortcutPinned", "onLauncherOpen")
     OnStartObserving("onSitePermission") {
       SitePermissions.ask = { request -> sendEvent("onSitePermission", request) }
     }
     OnStopObserving("onSitePermission") { SitePermissions.ask = null }
+    OnStartObserving("onShortcutPinned") {
+      SiteShortcuts.onPinned = { id -> sendEvent("onShortcutPinned", mapOf("id" to id)) }
+    }
+    OnStopObserving("onShortcutPinned") { SiteShortcuts.onPinned = null }
+    OnNewIntent { intent ->
+      if (intent.action == Intent.ACTION_MAIN) sendEvent("onLauncherOpen", emptyMap<String, Any>())
+    }
     OnDestroy {
+      SiteShortcuts.onPinned = null
       SitePermissions.ask = null
       Handler(Looper.getMainLooper()).post { SitePermissions.refuseAll() }
     }
     AsyncFunction("answerSitePermission") { id: Int, allow: Boolean ->
       SitePermissions.respond(id, allow)
+    }.runOnQueue(Queues.MAIN)
+
+    // "Install as app". See SiteShortcuts.
+    Function("canPinShortcut") { appContext.reactContext?.let { SiteShortcuts.canPin(it) } ?: false }
+    Function("isShortcutPinned") { id: String ->
+      appContext.reactContext?.let { SiteShortcuts.isPinned(it, id) } ?: false
+    }
+    // On their own threads: a slow site must not hold up every other module call.
+    AsyncFunction("fetchSiteText") { url: String, userAgent: String?, promise: Promise ->
+      thread {
+        val result = SiteShortcuts.download(url, userAgent)
+        promise.resolve(result?.let { mapOf("text" to it.bytes.toString(Charsets.UTF_8), "url" to it.url) })
+      }
+    }
+    AsyncFunction("pinShortcut") { options: Map<String, Any?>, promise: Promise ->
+      val context = appContext.reactContext
+      fun text(key: String) = options[key] as? String ?: ""
+      if (context == null) {
+        promise.resolve(false)
+      } else {
+        thread {
+          promise.resolve(SiteShortcuts.pin(
+            context, text("id"), text("label"), options["iconUrl"] as? String, options["maskable"] == true,
+            text("letter"), text("color"), text("link"), options["userAgent"] as? String,
+          ))
+        }
+      }
+    }
+    // App view holds the orientation the site asks for.
+    AsyncFunction("setAppOrientation") { orientation: String? ->
+      appContext.currentActivity?.requestedOrientation = when (orientation) {
+        "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      }
+    }.runOnQueue(Queues.MAIN)
+    // Back on a site app's first page. Unlike finishing the activity, this keeps the page.
+    AsyncFunction("moveToBackground") {
+      appContext.currentActivity?.moveTaskToBack(true)
     }.runOnQueue(Queues.MAIN)
 
     View(SquareWebView::class) {

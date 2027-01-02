@@ -110,9 +110,9 @@ own origin, the name is cut to a short length, and the icon must be https and un
 
 Check the first item before building the rest.
 
-- Tapping SquareBrowser's own icon while app view is in the background may just resume app view.
-  It should show the normal browser. If Android gives no way to tell the two apart, add a small
-  "show bars" button to app view.
+- Tapping SquareBrowser's own icon while app view is in the background: **checked on an API 36
+  emulator**. The app receives the launcher's intent, whether the task was started by the icon or by
+  a link, so app view can end and no "show bars" button is needed.
 - Back on the first page returns to the home screen.
 - A saved-tab load does not overwrite the tab opened by the icon on a cold start. The current
   link handler waits a fixed 100 ms, so ordinary links may have the same race today (not tested).

@@ -57,6 +57,31 @@ export const addSitePermissionListener = (handler) => {
 };
 export const answerSitePermission = (id, allow) => nativeModule.answerSitePermission(id, allow);
 
+/* "Install as app" (SiteShortcuts.kt). All of these do nothing on iOS, web and older builds. */
+export const canPinShortcut = () => (nativeModule?.canPinShortcut ? nativeModule.canPinShortcut() : false);
+export const isShortcutPinned = (id) => (nativeModule?.isShortcutPinned ? nativeModule.isShortcutPinned(id) : false);
+/** https only, at most 512 KB. Resolves { text, url (after redirects) } or null. */
+export const fetchSiteText = async (url, userAgent) =>
+  (nativeModule?.fetchSiteText ? nativeModule.fetchSiteText(url, userAgent ?? null) : null);
+/** Resolves true when the launcher took the request (the user still has to confirm it). */
+export const pinShortcut = async (options) =>
+  (nativeModule?.pinShortcut ? nativeModule.pinShortcut(options) : false);
+export const setAppOrientation = (orientation) => {
+  nativeModule?.setAppOrientation?.(orientation ?? null)?.catch?.(() => {});
+};
+export const moveToBackground = () => {
+  nativeModule?.moveToBackground?.()?.catch?.(() => {});
+};
+const listen = (event, supported, handler) => {
+  if (!supported) return () => {};
+  const subscription = nativeModule.addListener(event, handler);
+  return () => subscription.remove();
+};
+export const addShortcutPinnedListener = (handler) =>
+  listen('onShortcutPinned', !!nativeModule?.pinShortcut, handler);
+export const addLauncherOpenListener = (handler) =>
+  listen('onLauncherOpen', !!nativeModule?.pinShortcut, () => handler());
+
 const NO_HOSTS = [];
 
 export const SquareWebView = forwardRef(function SquareWebView(
