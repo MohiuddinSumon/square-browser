@@ -5,7 +5,9 @@
  * in the page (screens/siteAppScript.js). Run with: npm run check:siteapp
  */
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import * as s from '../utils/siteApp.js';
+import { siteAppScript } from '../screens/siteAppScript.js';
 
 const page = 'https://a.test/login', murl = 'https://a.test/manifest.webmanifest';
 const parse = (m) => s.parseManifest(typeof m === 'string' || m === null ? m : JSON.stringify(m), murl, page, 'Title');
@@ -61,4 +63,76 @@ assert.equal(s.inAppView(null, tab('https://a.test/', undefined)), false);
 assert.deepEqual(s.planOpen(app, [tab('https://pay.test/', app.id)], app.id, 0), { type: 'front' });
 assert.deepEqual(s.planOpen(app, [tab('https://z.test/'), tab('https://a.test/b', app.id)], null, 0), { type: 'reuse', index: 1 });
 assert.deepEqual(s.planOpen(app, [tab('https://pay.test/', app.id)], null, 0), { type: 'new' });
+// --- The page script, run against a minimal fake page. --------------------------------------
+const makePage = ({ readyState = 'loading', manifest = '/m.webmanifest', tapped = false } = {}) => {
+  const messages = [];
+  const bus = new EventTarget();
+  const win = {
+    messages,
+    Event,
+    EventTarget,
+    addEventListener: bus.addEventListener.bind(bus),
+    dispatchEvent: bus.dispatchEvent.bind(bus),
+    Promise,
+    navigator: { userActivation: { isActive: tapped } },
+    location: { href: 'https://a.test/x' },
+    document: Object.assign(new EventTarget(), {
+      readyState,
+      title: 'A',
+      querySelector: () => (manifest ? { href: `https://a.test${manifest}` } : null),
+    }),
+    matchMedia: (query) => ({ media: query, matches: query === '(orientation: portrait)' }),
+    ReactNativeWebView: { postMessage: (m) => messages.push(JSON.parse(m)) },
+  };
+  win.window = win;
+  vm.createContext(win);
+  return win;
+};
+const run = (win, standalone) => vm.runInContext(siteAppScript(standalone), win);
+const ready = (win) => win.document.dispatchEvent(new Event('DOMContentLoaded'));
+const query = '(display-mode: standalone)';
+
+{
+  const win = makePage();
+  run(win, false);
+  const media = win.matchMedia(query);
+  assert.equal(media.matches, false);
+  assert.equal(win.matchMedia('(orientation: portrait)').matches, true);
+  let changes = 0;
+  media.addEventListener('change', () => { changes += 1; });
+  win.__sqSetStandalone(true);
+  win.__sqSetStandalone(true);
+  assert.equal(media.matches, true);
+  assert.equal(changes, 1);
+  run(win, false); // twice registers once
+  assert.equal(win.matchMedia(query).matches, true);
+  assert.deepEqual(win.messages, []);
+  ready(win);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: 'https://a.test/m.webmanifest', title: 'A' }]);
+}
+{
+  const win = makePage({ readyState: 'complete', manifest: null });
+  run(win, true);
+  assert.equal(win.matchMedia(query).matches, true);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: null, title: 'A' }]);
+}
+for (const tapped of [false, true]) {
+  const win = makePage({ tapped });
+  run(win, false);
+  let offer = null;
+  let installed = 0;
+  win.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; });
+  win.addEventListener('appinstalled', () => { installed += 1; });
+  win.__sqOfferInstall();
+  if (!tapped) {
+    await assert.rejects(offer.prompt());
+    assert.deepEqual(win.messages, []);
+    continue;
+  }
+  offer.prompt();
+  assert.deepEqual(win.messages, [{ type: 'siteAppInstall' }]);
+  win.__sqInstalled();
+  assert.equal(JSON.stringify(await offer.userChoice), JSON.stringify({ outcome: 'accepted', platform: 'web' }));
+  assert.equal(installed, 1);
+}
 console.log('siteApp: ok');
