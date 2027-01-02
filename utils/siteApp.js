@@ -149,3 +149,11 @@ export const canInstall = (info, tabUrl) => {
 /** The list with app added, or null when the stored list could not be read. */
 export const mergeSiteApps = (stored, app) =>
   Array.isArray(stored) ? [...stored.filter((item) => item.id !== app.id), app] : null;
+
+/**
+ * Sites often ask whether they run as an app only once, as they start, so a page that started as
+ * an ordinary tab is loaded again when app view opens on it. Once only, and not if the page never
+ * said how it started (null).
+ */
+export const needsAppReload = ({ standalone, startedStandalone, reloaded }) =>
+  !!standalone && startedStandalone === false && !reloaded;

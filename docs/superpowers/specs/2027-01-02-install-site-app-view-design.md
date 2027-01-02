@@ -51,7 +51,8 @@ short message. Android does not report a refusal, so the app never says "Install
 **Opening from the icon.**
 - If app view is still on for this site, just bring the app forward. Nothing reloads, so a login
   half-way through another page is not lost.
-- Otherwise, reuse the site's tab if its page is in the site's scope.
+- Otherwise, reuse the site's tab if its page is in the site's scope. A page that started as an
+  ordinary tab is loaded again, because sites often ask only once whether they run as an app.
 - Otherwise open the start page in a new tab, which becomes the site's tab.
 - Switch to the Browser screen and enter app view.
 

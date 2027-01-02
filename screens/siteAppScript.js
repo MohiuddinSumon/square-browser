@@ -13,6 +13,7 @@ export const siteAppScript = (standalone, token) => `
 (function() {
   if (window.__sqSetStandalone) return;
   var standalone = ${standalone ? 'true' : 'false'};
+  var launched = standalone;
   var token = ${JSON.stringify(String(token))};
   var stringify = JSON.stringify;
   var post = function(message) {
@@ -67,7 +68,7 @@ export const siteAppScript = (standalone, token) => `
 
   var report = function() {
     var link = document.querySelector('link[rel="manifest"]');
-    post({ type: 'siteApp', manifest: (link && link.href) || null, title: document.title });
+    post({ type: 'siteApp', manifest: (link && link.href) || null, title: document.title, standalone: launched });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', report);
   else report();

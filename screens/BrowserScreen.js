@@ -31,7 +31,7 @@ import { saveBase64ToDownloads, fileNameFor } from '../modules/square-downloads'
 import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefreshScript';
 import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission, setAppOrientation, moveToBackground } from '../modules/square-webview';
 import { siteAppScript } from './siteAppScript';
-import { mayInstallFromPage } from '../utils/siteApp';
+import { mayInstallFromPage, needsAppReload } from '../utils/siteApp';
 import { createSitePermissions } from '../utils/sitePermissions';
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
@@ -713,12 +713,25 @@ const BrowserTab = React.memo(({
   const [siteAppToken] = useState(() => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
   const lastTap = useRef(0);
 
-  // A loaded page is told when app view starts or ends.
+  // How the loaded page started (null until it says), and whether app view already reloaded it.
+  const pageStartedStandalone = useRef(null);
+  const appReloaded = useRef(false);
+  const reloadForAppView = useCallback(() => {
+    if (!needsAppReload({
+      standalone, startedStandalone: pageStartedStandalone.current, reloaded: appReloaded.current,
+    })) return;
+    appReloaded.current = true;
+    webViewRef.current?.reload();
+  }, [standalone]);
+
+  // A loaded page is told when app view starts or ends, and loaded again if it started without.
   useEffect(() => {
+    if (!standalone) appReloaded.current = false;
     webViewRef.current?.injectJavaScript(
       `window.__sqSetStandalone && window.__sqSetStandalone(${standalone ? 'true' : 'false'}); true;`
     );
-  }, [standalone]);
+    reloadForAppView();
+  }, [standalone, reloadForAppView]);
 
   // Keep the native request filter in sync with the ad-block setting.
   useEffect(() => {
@@ -1118,7 +1131,10 @@ true;
           attachToWebView(viewTag.current);
           // The next page reports its own. (The classic engine also fires this for in-page
           // navigation, where no report follows.)
-          if (Engine === SquareWebView) onPageManifest(tab.id, null);
+          if (Engine === SquareWebView) {
+            onPageManifest(tab.id, null);
+            pageStartedStandalone.current = null;
+          }
           sitePermissions.forgetRefusals();
           setIsLoading(true);
           setLoadProgress(0.1);
@@ -1157,6 +1173,8 @@ true;
               const pageUrl = event.nativeEvent.url || '';
               const manifest = typeof data.manifest === 'string' && data.manifest.startsWith('https://') ? data.manifest : null;
               onPageManifest(tab.id, manifest && { manifest, pageUrl, title: String(data.title || '') });
+              pageStartedStandalone.current = data.standalone === true;
+              reloadForAppView(); // it may have been still loading when app view opened
               if (manifest && shouldOfferInstall(pageUrl)) {
                 webViewRef.current?.injectJavaScript('window.__sqOfferInstall && window.__sqOfferInstall(); true;');
               }
