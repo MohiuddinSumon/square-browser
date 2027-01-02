@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHistory, appendHistory, loadBookmarks, saveBookmark, saveBookmarks, removeBookmark, isBookmarked, saveUsage, loadUsage, saveTabs, loadTabs, saveActiveTabIndex, loadActiveTabIndex, saveTimerSettings, loadTimerSettings, saveTimerDaily, loadTimerDaily, loadSchedules, saveSchedules, loadBlocking, saveBlocking, loadCommitment, saveCommitment, loadPendingChanges, savePendingChanges } from '../utils/storage';
 import { dayKey, shiftDay } from '../utils/date';
 import { translate, DEFAULT_LANGUAGE, isSupportedLanguage } from '../i18n';
-import { isAdultHost } from '../modules/square-webview';
+import { isAdultHost, setWorkerFilter } from '../modules/square-webview';
 import { formatInputUrl, DEFAULT_SEARCH_ENGINE, isSupportedSearchEngine } from '../utils/url';
 import {
   DEFAULT_BLOCKING, BLOCKING_NOT_LOADED, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
@@ -161,6 +161,8 @@ export const BrowserProvider = ({ children }) => {
   // without needing to re-register on every tab change.
   const tabsRef = React.useRef(tabs);
   useEffect(() => { tabsRef.current = tabs; }, [tabs]);
+  // Tabs get these as props; service workers have no tab, so the native side keeps a copy.
+  useEffect(() => { setWorkerFilter(blocking.adult, blocking.allowed); }, [blocking]);
   const tabsInitializedRef = React.useRef(tabsInitialized);
   useEffect(() => { tabsInitializedRef.current = tabsInitialized; }, [tabsInitialized]);
 

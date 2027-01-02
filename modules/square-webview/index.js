@@ -46,6 +46,13 @@ export const isAdultHost = (host, allowed = []) =>
   (nativeModule?.isAdultHost ? nativeModule.isAdultHost(host, allowed) : false);
 
 /**
+ * "Block Adult Sites" for what service workers fetch, with either engine: they belong to no
+ * view, so the blockAdult / allowedHosts props don't reach them.
+ */
+export const setWorkerFilter = (blockAdult, allowed = []) =>
+  nativeModule?.setWorkerFilter?.(!!blockAdult, allowed);
+
+/**
  * Calls handler({ id, origin, kinds: ['camera' | 'microphone' | 'location'] }) when a website asks
  * for one of them, with either engine. Each must be answered with answerSitePermission(id, allow).
  * Without a listener every site is refused. Returns the unsubscribe function.

@@ -15,6 +15,8 @@ android {
 }
 
 dependencies {
+  // ServiceWorkerFilter applies the ad list.
+  implementation project(':square-adblock')
   // Document-start scripts (WebViewCompat.addDocumentStartJavaScript).
   implementation 'androidx.webkit:webkit:1.12.1'
   // System back gesture leaves fullscreen video (OnBackPressedDispatcher).

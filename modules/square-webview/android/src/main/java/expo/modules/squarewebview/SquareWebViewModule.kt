@@ -22,6 +22,13 @@ class SquareWebViewModule : Module() {
     OnCreate {
       // Before any page can take a new one.
       appContext.reactContext?.let { FileChooser.deleteCaptures(it) }
+      // Posted before any view is created, so it is in place for the first page.
+      appContext.reactContext?.let { Handler(Looper.getMainLooper()).post { ServiceWorkerFilter.install(it) } }
+    }
+
+    // "Block Adult Sites" for service workers, which belong to no view.
+    Function("setWorkerFilter") { blockAdult: Boolean, allowed: List<String> ->
+      ServiceWorkerFilter.update(blockAdult, allowed)
     }
 
     // The file picker or camera for <input type="file"> reports back here.
