@@ -46,7 +46,8 @@ class SquareWebViewModule : Module() {
     }
     OnStopObserving("onShortcutPinned") { SiteShortcuts.onPinned = null }
     OnNewIntent { intent ->
-      if (intent.action == Intent.ACTION_MAIN) sendEvent("onLauncherOpen", emptyMap<String, Any>())
+      // The media notification opens the app the same way but is not the app's icon.
+      if (intent.action == Intent.ACTION_MAIN && !intent.hasExtra("squarebrowser.notification")) sendEvent("onLauncherOpen", emptyMap<String, Any>())
     }
     OnDestroy {
       SiteShortcuts.onPinned = null
@@ -85,11 +86,14 @@ class SquareWebViewModule : Module() {
     }
     // App view holds the orientation the site asks for.
     AsyncFunction("setAppOrientation") { orientation: String? ->
-      appContext.currentActivity?.requestedOrientation = when (orientation) {
+      val requested = when (orientation) {
         "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
       }
+      // Fullscreen video restores this on leaving, not what held when it started.
+      FullscreenVideo.appOrientation = requested
+      appContext.currentActivity?.requestedOrientation = requested
     }.runOnQueue(Queues.MAIN)
     // Back on a site app's first page. Unlike finishing the activity, this keeps the page.
     AsyncFunction("moveToBackground") {

@@ -29,6 +29,7 @@ import { saveBase64ToDownloads, fileNameFor } from '../modules/square-downloads'
 import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefreshScript';
 import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission, setAppOrientation, moveToBackground } from '../modules/square-webview';
 import { siteAppScript } from './siteAppScript';
+import { mayInstallFromPage } from '../utils/siteApp';
 import { createSitePermissions } from '../utils/sitePermissions';
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
@@ -692,7 +693,12 @@ const BrowserTab = React.memo(({
     );
   }, [darkPagesEnabled]);
 
-  // Installed sites: a loaded page is told when app view starts or ends.
+  // Installed sites: the page's messages carry this tab's token, and its own install button
+  // needs a tap the app saw.
+  const [siteAppToken] = useState(() => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+  const lastTap = useRef(0);
+
+  // A loaded page is told when app view starts or ends.
   useEffect(() => {
     webViewRef.current?.injectJavaScript(
       `window.__sqSetStandalone && window.__sqSetStandalone(${standalone ? 'true' : 'false'}); true;`
@@ -1049,7 +1055,10 @@ true;
   `;
 
   return (
-    <View style={[styles.webviewContainer, { display: isActive ? 'flex' : 'none' }]}>
+    <View
+      style={[styles.webviewContainer, { display: isActive ? 'flex' : 'none' }]}
+      onTouchEnd={() => { lastTap.current = Date.now(); }}
+    >
       <Engine
         ref={handleWebViewRef}
         // Native engine only: app links it refused to load. A web link (Play Store, wa.me) the
@@ -1135,7 +1144,7 @@ true;
               handleAdultCheck(data);
             } else if (data.type === 'download' && onDownload) {
               onDownload(data);
-            } else if (data.type === 'siteApp') {
+            } else if (data.type === 'siteApp' && data.token === siteAppToken) {
               // The address comes from the WebView, never from the message.
               const pageUrl = event.nativeEvent.url || '';
               const manifest = typeof data.manifest === 'string' && data.manifest.startsWith('https://') ? data.manifest : null;
@@ -1143,7 +1152,10 @@ true;
               if (manifest && shouldOfferInstall(pageUrl)) {
                 webViewRef.current?.injectJavaScript('window.__sqOfferInstall && window.__sqOfferInstall(); true;');
               }
-            } else if (data.type === 'siteAppInstall' && isActive) {
+            } else if (data.type === 'siteAppInstall' && mayInstallFromPage({
+              token: data.token, expected: siteAppToken, isActive, lastTap: lastTap.current, now: Date.now(),
+            })) {
+              lastTap.current = 0; // one request per tap
               onInstallRequest();
             }
           } catch (e) {
@@ -1158,7 +1170,7 @@ true;
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : 'true;') +
           darkPagesScript(darkPagesEnabled) +
           (blockAdult ? ADULT_CHECK_SCRIPT : '') +
-          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone) : '')
+          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone, siteAppToken) : '')
         }
         injectedJavaScript={
           adBlockScript + scrollTrackingScript + linkLongPressScript +
@@ -1166,7 +1178,7 @@ true;
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : '') +
           darkPagesScript(darkPagesEnabled) +
           (blockAdult ? ADULT_CHECK_SCRIPT : '') +
-          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone) : '')
+          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone, siteAppToken) : '')
         }
         textZoom={textZoom}
         // Shown by react-native-webview for normal (DownloadManager) downloads

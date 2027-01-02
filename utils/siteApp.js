@@ -129,3 +129,23 @@ export const routeLink = (url, apps) => {
   const app = matchLaunch(parsed, apps);
   return app ? { type: 'app', app } : { type: 'url', url: parsed.url };
 };
+
+const TAP_WINDOW_MS = 5000;
+
+/**
+ * Whether a page's own install request is honoured. The page script checks for a tap too, but any
+ * page or ad frame can send the message itself: the token keeps frames out (scripts run in the top
+ * frame only) and the tap is the one the app saw.
+ */
+export const mayInstallFromPage = ({ token, expected, isActive, lastTap, now }) =>
+  token === expected && !!isActive && lastTap > 0 && now - lastTap < TAP_WINDOW_MS;
+
+/** info = what a page reported: { manifest, pageUrl }. Only for the https site on screen. */
+export const canInstall = (info, tabUrl) => {
+  const tab = secureUrl(tabUrl);
+  return !!tab && !!secureUrl(info?.manifest) && secureUrl(info?.pageUrl)?.origin === tab.origin;
+};
+
+/** The list with app added, or null when the stored list could not be read. */
+export const mergeSiteApps = (stored, app) =>
+  Array.isArray(stored) ? [...stored.filter((item) => item.id !== app.id), app] : null;

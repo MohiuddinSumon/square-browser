@@ -242,7 +242,9 @@ class PlaybackService : Service() {
         NotificationChannel(CHANNEL_ID, "Background playback", NotificationManager.IMPORTANCE_LOW)
       )
     }
+    // The extra tells square-webview this is not a tap on the app's icon.
     val launch = packageManager.getLaunchIntentForPackage(packageName)
+      ?.putExtra("squarebrowser.notification", true)
     val tap = PendingIntent.getActivity(
       this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )

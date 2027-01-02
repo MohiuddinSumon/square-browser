@@ -355,7 +355,16 @@ const saveJson = async (key, value) => {
 };
 
 /** Sites installed as apps: [{ id, name, startUrl, scope, iconUrl, maskable, orientation }] */
-export const loadSiteApps = () => loadJson('@squarebrowser_site_apps', []);
+/** null when the list could not be read, so that nothing is saved over it. */
+export const loadSiteApps = async () => {
+  try {
+    const json = await AsyncStorage.getItem('@squarebrowser_site_apps');
+    return json ? JSON.parse(json) : [];
+  } catch (error) {
+    console.error('Error loading site apps:', error);
+    return null;
+  }
+};
 export const saveSiteApps = (apps) => saveJson('@squarebrowser_site_apps', apps);
 
 /** @returns {Array} [{ id, enabled, start, end, days }] */

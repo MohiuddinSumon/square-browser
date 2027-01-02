@@ -9,12 +9,15 @@
  *   - window.__sqInstalled() reports that the user accepted.
  * Checked by `npm run check:siteapp`.
  */
-export const siteAppScript = (standalone) => `
+export const siteAppScript = (standalone, token) => `
 (function() {
   if (window.__sqSetStandalone) return;
   var standalone = ${standalone ? 'true' : 'false'};
+  var token = ${JSON.stringify(String(token))};
+  var stringify = JSON.stringify;
   var post = function(message) {
-    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(message));
+    message.token = token;
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(stringify(message));
   };
 
   var matchMedia = window.matchMedia;

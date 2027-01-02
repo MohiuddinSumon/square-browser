@@ -75,7 +75,7 @@ class FullscreenVideo(private val activityProvider: () -> Activity?) {
     backCallback?.remove()
     backCallback = null
     activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-    activity?.requestedOrientation = savedOrientation
+    activity?.requestedOrientation = appOrientation ?: savedOrientation
 
     val cb = callback
     callback = null
@@ -139,11 +139,14 @@ class FullscreenVideo(private val activityProvider: () -> Activity?) {
     backCallback = cb
   }
 
-  private companion object {
-    const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+  companion object {
+    /** What app view last asked for; it can end while a video is fullscreen. */
+    var appOrientation: Int? = null
+
+    private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 
     @Suppress("DEPRECATION")
-    const val FULLSCREEN_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+    private const val FULLSCREEN_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
       View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
       View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
       View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or

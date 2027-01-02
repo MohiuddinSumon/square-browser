@@ -7,7 +7,9 @@
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { loadSiteApps, saveSiteApps } from '../utils/storage';
-import { parseManifest, buildLaunchLink, inScope, inAppView, planOpen } from '../utils/siteApp';
+import {
+  parseManifest, buildLaunchLink, inScope, inAppView, planOpen, canInstall, mergeSiteApps,
+} from '../utils/siteApp';
 import { hostOf } from '../utils/url';
 import { tileColor } from '../utils/siteColors';
 import { showDialog } from '../components/AppDialog';
@@ -15,8 +17,6 @@ import {
   canPinShortcut, isShortcutPinned, fetchSiteText, pinShortcut,
   addShortcutPinnedListener, addLauncherOpenListener,
 } from '../modules/square-webview';
-
-const INSTALL_PAUSE_MS = 10000;
 
 const newTabId = () => Date.now().toString() + Math.random().toString(36).substr(2, 5);
 
@@ -100,8 +100,8 @@ const useSiteApps = ({
     const now = latest.current;
     const tab = now.tabs[now.activeTabIndex];
     const info = tab && now.manifests[tab.id];
-    // A page can ask without a tap, so one request at a time and not right after another.
-    if (!info || installing.current) return;
+    // One at a time, and only for the https site on screen.
+    if (installing.current || !canInstall(info, tab?.url)) return;
     installing.current = true;
     const fail = (key) => showDialog(now.t('siteApp.install'), now.t(key), [{ text: now.t('common.ok') }], { key });
     try {
@@ -112,9 +112,14 @@ const useSiteApps = ({
         return;
       }
       const { app } = parsed;
-      const apps = [...latest.current.siteApps.filter((item) => item.id !== app.id), app];
+      // Read again: the copy in memory is empty if loading failed at startup.
+      const apps = mergeSiteApps(await loadSiteApps(), app);
+      // No icon unless its entry is stored, or tapping it would not open the app view.
+      if (!apps || !(await saveSiteApps(apps))) {
+        fail('siteApp.failed');
+        return;
+      }
       setSiteApps(apps);
-      await saveSiteApps(apps);
       setTabs((prev) => prev.map((item) => {
         if (item.id === tab.id) return { ...item, siteApp: app.id };
         return item.siteApp === app.id ? { ...item, siteApp: undefined } : item;
@@ -135,7 +140,7 @@ const useSiteApps = ({
       console.error('[siteApps] Install failed:', error);
       fail('siteApp.failed');
     } finally {
-      setTimeout(() => { installing.current = false; }, INSTALL_PAUSE_MS);
+      installing.current = false;
     }
   }, [setTabs]);
 
@@ -151,8 +156,7 @@ const useSiteApps = ({
   [pinSupported]);
 
   const info = activeTab && manifests[activeTab.id];
-  const canInstallSite = pinSupported && !!info && !!activeTab.url?.startsWith('https://') &&
-    hostOf(activeTab.url) === hostOf(info.pageUrl);
+  const canInstallSite = pinSupported && canInstall(info, activeTab?.url);
 
   return {
     appReady, siteApps, appView, openSiteApp, endAppView, setPageManifest, canInstallSite,

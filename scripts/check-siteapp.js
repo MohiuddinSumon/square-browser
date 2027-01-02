@@ -70,6 +70,27 @@ assert.equal(s.inAppView(null, tab('https://a.test/', undefined)), false);
 assert.deepEqual(s.planOpen(app, [tab('https://pay.test/', app.id)], app.id, 0), { type: 'front' });
 assert.deepEqual(s.planOpen(app, [tab('https://z.test/'), tab('https://a.test/b', app.id)], null, 0), { type: 'reuse', index: 1 });
 assert.deepEqual(s.planOpen(app, [tab('https://pay.test/', app.id)], null, 0), { type: 'new' });
+// A page's install request counts only with the tab's own token (an ad frame never sees it),
+// from the tab on screen, and right after a real tap.
+const ask = { token: 'k', expected: 'k', isActive: true, lastTap: 1000, now: 2000 };
+assert.equal(s.mayInstallFromPage(ask), true);
+for (const bad of [{ token: 'x' }, { token: undefined }, { isActive: false }, { lastTap: 0, now: 100 }, { now: 7000 }]) {
+  assert.equal(s.mayInstallFromPage({ ...ask, ...bad }), false, JSON.stringify(bad));
+}
+
+const info = { manifest: 'https://cdn.test/m.json', pageUrl: 'https://a.test/x' };
+assert.equal(s.canInstall(info, 'https://a.test/y'), true);
+for (const url of ['http://a.test/y', 'https://b.test/', 'about:blank', undefined]) {
+  assert.equal(s.canInstall(info, url), false, String(url));
+}
+assert.equal(s.canInstall({ ...info, manifest: 'http://a.test/m.json' }, 'https://a.test/y'), false);
+assert.equal(s.canInstall(undefined, 'https://a.test/y'), false);
+
+// A list that could not be read must never be saved over.
+assert.equal(s.mergeSiteApps(null, app), null);
+assert.deepEqual(s.mergeSiteApps([], app), [app]);
+assert.deepEqual(s.mergeSiteApps([{ id: 'b' }, { id: app.id, name: 'old' }], app), [{ id: 'b' }, app]);
+
 // --- The page script, run against a minimal fake page. --------------------------------------
 const makePage = ({ readyState = 'loading', manifest = '/m.webmanifest', tapped = false } = {}) => {
   const messages = [];
@@ -95,7 +116,7 @@ const makePage = ({ readyState = 'loading', manifest = '/m.webmanifest', tapped 
   vm.createContext(win);
   return win;
 };
-const run = (win, standalone) => vm.runInContext(siteAppScript(standalone), win);
+const run = (win, standalone) => vm.runInContext(siteAppScript(standalone, 'secret'), win);
 const ready = (win) => win.document.dispatchEvent(new Event('DOMContentLoaded'));
 const query = '(display-mode: standalone)';
 
@@ -115,13 +136,13 @@ const query = '(display-mode: standalone)';
   assert.equal(win.matchMedia(query).matches, true);
   assert.deepEqual(win.messages, []);
   ready(win);
-  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: 'https://a.test/m.webmanifest', title: 'A' }]);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: 'https://a.test/m.webmanifest', title: 'A', token: 'secret' }]);
 }
 {
   const win = makePage({ readyState: 'complete', manifest: null });
   run(win, true);
   assert.equal(win.matchMedia(query).matches, true);
-  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: null, title: 'A' }]);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: null, title: 'A', token: 'secret' }]);
 }
 for (const tapped of [false, true]) {
   const win = makePage({ tapped });
@@ -137,7 +158,7 @@ for (const tapped of [false, true]) {
     continue;
   }
   offer.prompt();
-  assert.deepEqual(win.messages, [{ type: 'siteAppInstall' }]);
+  assert.deepEqual(win.messages, [{ type: 'siteAppInstall', token: 'secret' }]);
   win.__sqInstalled();
   assert.equal(JSON.stringify(await offer.userChoice), JSON.stringify({ outcome: 'accepted', platform: 'web' }));
   assert.equal(installed, 1);
