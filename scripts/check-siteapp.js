@@ -91,6 +91,14 @@ assert.equal(s.mergeSiteApps(null, app), null);
 assert.deepEqual(s.mergeSiteApps([], app), [app]);
 assert.deepEqual(s.mergeSiteApps([{ id: 'b' }, { id: app.id, name: 'old' }], app), [{ id: 'b' }, app]);
 
+// Sites often ask "am I an app?" only once, as they start. A page that started as an ordinary tab
+// is loaded again when app view opens on it: once, and never when we don't know how it started.
+const shown = { standalone: true, startedStandalone: false, reloaded: false };
+assert.equal(s.needsAppReload(shown), true);
+for (const no of [{ standalone: false }, { startedStandalone: true }, { startedStandalone: null }, { reloaded: true }]) {
+  assert.equal(s.needsAppReload({ ...shown, ...no }), false, JSON.stringify(no));
+}
+
 // --- The page script, run against a minimal fake page. --------------------------------------
 const makePage = ({ readyState = 'loading', manifest = '/m.webmanifest', tapped = false } = {}) => {
   const messages = [];
@@ -136,13 +144,20 @@ const query = '(display-mode: standalone)';
   assert.equal(win.matchMedia(query).matches, true);
   assert.deepEqual(win.messages, []);
   ready(win);
-  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: 'https://a.test/m.webmanifest', title: 'A', token: 'secret' }]);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: 'https://a.test/m.webmanifest', title: 'A', standalone: false, token: 'secret' }]);
 }
 {
   const win = makePage({ readyState: 'complete', manifest: null });
   run(win, true);
   assert.equal(win.matchMedia(query).matches, true);
-  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: null, title: 'A', token: 'secret' }]);
+  assert.deepEqual(win.messages, [{ type: 'siteApp', manifest: null, title: 'A', standalone: true, token: 'secret' }]);
+}
+{
+  const win = makePage();
+  run(win, false);
+  win.__sqSetStandalone(true);
+  ready(win);
+  assert.equal(win.messages[0].standalone, false);
 }
 for (const tapped of [false, true]) {
   const win = makePage({ tapped });
