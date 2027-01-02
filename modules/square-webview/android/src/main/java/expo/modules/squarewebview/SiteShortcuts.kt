@@ -109,7 +109,7 @@ object SiteShortcuts {
       val picture = iconUrl?.let { download(it, userAgent, ICON_LIMIT) }?.let { decode(it.bytes) }
       val icon = when {
         picture == null -> IconCompat.createWithBitmap(letterTile(letter, color))
-        maskable -> IconCompat.createWithAdaptiveBitmap(picture)
+        maskable -> IconCompat.createWithAdaptiveBitmap(padForAdaptive(picture))
         else -> IconCompat.createWithBitmap(picture)
       }
       val shortcut = ShortcutInfoCompat.Builder(context, id)
@@ -155,6 +155,19 @@ object SiteShortcuts {
       while (largest / inSampleSize > ICON_PX * 2) inSampleSize *= 2
     }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+  }
+
+  /**
+   * A web "maskable" icon keeps its content in the middle 80%; an Android adaptive icon only
+   * shows the middle 67%. Without a margin of the icon's own background, launchers cut the logo.
+   */
+  private fun padForAdaptive(icon: Bitmap): Bitmap {
+    val side = maxOf(icon.width, icon.height) * 6 / 5
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(icon.getPixel(0, 0))
+    canvas.drawBitmap(icon, (side - icon.width) / 2f, (side - icon.height) / 2f, null)
+    return bitmap
   }
 
   /** The same letter tile the app shows for sites (components/SiteIcon.js). */

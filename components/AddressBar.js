@@ -7,10 +7,10 @@ import { getTheme } from '../theme';
 
 const AddressBar = () => {
   const { currentUrl, history, refresh, navigateTo, toggleBookmark, checkIsBookmarked, isDarkMode,
-          timerEnabled, dailyLimitMs, todayElapsedMs, limitReached, extensionMs, t } = useBrowser();
+          timerEnabled, dailyLimitMs, todayElapsedMs, limitReached, extensionMs, appView, canInstallSite, installSite, t } = useBrowser();
 
   const remainingMs = Math.max(0, dailyLimitMs + (extensionMs || 0) - todayElapsedMs);
-  const showChip = timerEnabled && !limitReached;
+  const showChip = timerEnabled && !limitReached && !appView;
   
   const theme = getTheme(isDarkMode);
   const colors = {
@@ -126,6 +126,16 @@ const AddressBar = () => {
                     color={isBookmarked ? colors.accent : theme.colors.textSecondary}
                   />
                 </TouchableOpacity>
+                {canInstallSite && !appView && (
+                  <TouchableOpacity
+                    style={styles.iconButton}
+                    onPress={installSite}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('siteApp.install')}
+                  >
+                    <Ionicons name="add-circle-outline" size={21} color={theme.colors.textSecondary} />
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={styles.iconButton}
                   onPress={refresh}

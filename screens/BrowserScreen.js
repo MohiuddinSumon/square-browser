@@ -27,7 +27,8 @@ import { darkPagesScript } from './darkPagesScript';
 import { DOWNLOAD_SCRIPT } from './downloadScript';
 import { saveBase64ToDownloads, fileNameFor } from '../modules/square-downloads';
 import { PULL_TO_REFRESH_SCRIPT, PULL_THRESHOLD, PULL_MAX } from './pullToRefreshScript';
-import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission } from '../modules/square-webview';
+import { SquareWebView, isNativeWebViewAvailable, addSitePermissionListener, answerSitePermission, setAppOrientation, moveToBackground } from '../modules/square-webview';
+import { siteAppScript } from './siteAppScript';
 import { createSitePermissions } from '../utils/sitePermissions';
 import { getTheme } from '../theme.js';
 import { formatClock } from '../i18n';
@@ -576,6 +577,10 @@ const BrowserTab = React.memo(({
   onCheckPage,
   onContinueToSite,
   onFalseAlarm,
+  standalone,
+  onPageManifest,
+  shouldOfferInstall,
+  onInstallRequest,
   theme,
   t,
 }) => {
@@ -686,6 +691,13 @@ const BrowserTab = React.memo(({
       `window.__sqSetDark && window.__sqSetDark(${darkPagesEnabled ? 'true' : 'false'}); true;`
     );
   }, [darkPagesEnabled]);
+
+  // Installed sites: a loaded page is told when app view starts or ends.
+  useEffect(() => {
+    webViewRef.current?.injectJavaScript(
+      `window.__sqSetStandalone && window.__sqSetStandalone(${standalone ? 'true' : 'false'}); true;`
+    );
+  }, [standalone]);
 
   // Keep the native request filter in sync with the ad-block setting.
   useEffect(() => {
@@ -1089,6 +1101,9 @@ true;
           // The event target is the native view tag the native modules need.
           viewTag.current = e.nativeEvent.target;
           attachToWebView(viewTag.current);
+          // The next page reports its own. (The classic engine also fires this for in-page
+          // navigation, where no report follows.)
+          if (Engine === SquareWebView) onPageManifest(tab.id, null);
           sitePermissions.forgetRefusals();
           setIsLoading(true);
           setLoadProgress(0.1);
@@ -1120,6 +1135,16 @@ true;
               handleAdultCheck(data);
             } else if (data.type === 'download' && onDownload) {
               onDownload(data);
+            } else if (data.type === 'siteApp') {
+              // The address comes from the WebView, never from the message.
+              const pageUrl = event.nativeEvent.url || '';
+              const manifest = typeof data.manifest === 'string' && data.manifest.startsWith('https://') ? data.manifest : null;
+              onPageManifest(tab.id, manifest && { manifest, pageUrl, title: String(data.title || '') });
+              if (manifest && shouldOfferInstall(pageUrl)) {
+                webViewRef.current?.injectJavaScript('window.__sqOfferInstall && window.__sqOfferInstall(); true;');
+              }
+            } else if (data.type === 'siteAppInstall' && isActive) {
+              onInstallRequest();
             }
           } catch (e) {
             // Ignore non-JSON messages
@@ -1133,7 +1158,7 @@ true;
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : 'true;') +
           darkPagesScript(darkPagesEnabled) +
           (blockAdult ? ADULT_CHECK_SCRIPT : '') +
-          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT : '')
+          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone) : '')
         }
         injectedJavaScript={
           adBlockScript + scrollTrackingScript + linkLongPressScript +
@@ -1141,7 +1166,7 @@ true;
           (backgroundPlayEnabled ? BACKGROUND_PLAY_SCRIPT : '') +
           darkPagesScript(darkPagesEnabled) +
           (blockAdult ? ADULT_CHECK_SCRIPT : '') +
-          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT : '')
+          (Platform.OS === 'android' ? DOWNLOAD_SCRIPT + siteAppScript(standalone) : '')
         }
         textZoom={textZoom}
         // Shown by react-native-webview for normal (DownloadManager) downloads
@@ -1268,7 +1293,17 @@ const BrowserScreen = ({ navigation }) => {
     setBlockedNotice,
     language,
     t,
+    appView,
+    endAppView,
+    setPageManifest,
+    shouldOfferInstall,
+    installSite,
   } = useBrowser();
+  const insets = useSafeAreaInsets();
+  // An installed site's own pages have no address bar; elsewhere (a payment page) it returns.
+  const chromeHidden = !!appView?.inScope;
+  const appOrientation = appView?.app.orientation ?? null;
+  useEffect(() => setAppOrientation(appOrientation), [appOrientation]);
   const isFocused = useIsFocused();
 
   const theme = useMemo(() => getTheme(isDarkMode), [isDarkMode]);
@@ -1475,9 +1510,9 @@ const BrowserScreen = ({ navigation }) => {
   // Room for the bar while it shows, on whichever side it is. (The top always keeps the status
   // bar height.) Home adds its own room at the bottom, so its background runs under the bar.
   const barRoom = useCallback((visible) => ({
-    top: urlBarPosition === 'top' && visible ? totalTopBarHeight : statusBarHeight,
-    bottom: urlBarPosition === 'bottom' && visible && currentUrl !== 'about:blank' ? URL_BAR_HEIGHT : 0,
-  }), [urlBarPosition, totalTopBarHeight, statusBarHeight, currentUrl, URL_BAR_HEIGHT]);
+    top: urlBarPosition === 'top' && visible && !chromeHidden ? totalTopBarHeight : statusBarHeight,
+    bottom: urlBarPosition === 'bottom' && visible && !chromeHidden && currentUrl !== 'about:blank' ? URL_BAR_HEIGHT : 0,
+  }), [urlBarPosition, totalTopBarHeight, statusBarHeight, currentUrl, URL_BAR_HEIGHT, chromeHidden]);
 
   // Track keyboard height for bottom URL bar positioning
   useEffect(() => {
@@ -1535,7 +1570,7 @@ const BrowserScreen = ({ navigation }) => {
 
   // Handle scroll events for auto-hide navbar
   const handleScroll = useCallback((direction, scrollY) => {
-    if (!autoHideNavBar) return;
+    if (!autoHideNavBar || chromeHidden) return;
     // Only hide after scrolling down a bit (avoid hiding on small scrolls).
     const visible = direction === 'up' ? true : scrollY > 50 ? false : isNavbarVisible.current;
     if (visible === isNavbarVisible.current) return;
@@ -1554,7 +1589,7 @@ const BrowserScreen = ({ navigation }) => {
       move(contentPadding, room.top, false),
       move(contentPaddingBottom, room.bottom, false),
     ]).start();
-  }, [autoHideNavBar, navbarTranslateY, urlBarPosition, contentPadding, contentPaddingBottom, barRoom, animation]);
+  }, [autoHideNavBar, chromeHidden, navbarTranslateY, urlBarPosition, contentPadding, contentPaddingBottom, barRoom, animation]);
 
   // The challenge banner belongs to the page that was showing.
   useEffect(() => {
@@ -1598,6 +1633,17 @@ const BrowserScreen = ({ navigation }) => {
       // handling the gesture as a browser back / exit prompt.
       if (!navigation.isFocused()) return false;
 
+      // In app view, back on the first page leaves to the phone's home screen, like an app.
+      if (appView) {
+        if (tabs[activeTabIndex]?.canGoBack && activeWebViewRef.current) {
+          activeWebViewRef.current.goBack();
+        } else {
+          endAppView();
+          moveToBackground();
+        }
+        return true;
+      }
+
       // If we have an active webview, try to go back
       if (currentUrl !== 'about:blank' && activeWebViewRef.current) {
         const activeTab = tabs[activeTabIndex];
@@ -1629,16 +1675,23 @@ const BrowserScreen = ({ navigation }) => {
     );
 
     return () => backHandler.remove();
-  }, [navigation, currentUrl, tabs, activeTabIndex, showTabSwitcher, showStrictWall, showScheduleWall, exitConfirmationEnabled, setCurrentUrl]);
+  }, [navigation, currentUrl, tabs, activeTabIndex, showTabSwitcher, showStrictWall, showScheduleWall, exitConfirmationEnabled, setCurrentUrl, appView, endAppView]);
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: colors.surface },
+        // The bottom bar, which normally keeps clear of the system navigation, is gone.
+        appView && { paddingBottom: keyboardHeight > 0 ? 0 : insets.bottom },
+      ]}
+    >
       <KeyboardAvoidingView
         style={[styles.container, { backgroundColor: colors.groupedBackground }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* Address Bar - Top or Bottom based on setting */}
-        {urlBarPosition === 'top' && (
+        {urlBarPosition === 'top' && !chromeHidden && (
           <Animated.View
             style={[
               styles.topBar,
@@ -1740,6 +1793,10 @@ const BrowserScreen = ({ navigation }) => {
                 onCheckPage={checkPage}
                 onContinueToSite={continueToSite}
                 onFalseAlarm={allowSite}
+                standalone={isActive && !!appView}
+                onPageManifest={setPageManifest}
+                shouldOfferInstall={shouldOfferInstall}
+                onInstallRequest={installSite}
                 theme={theme}
                 t={t}
               />
@@ -1748,7 +1805,7 @@ const BrowserScreen = ({ navigation }) => {
         </Animated.View>
 
         {/* Address Bar - Bottom position */}
-        {urlBarPosition === 'bottom' && (
+        {urlBarPosition === 'bottom' && !chromeHidden && (
           <Animated.View
             style={[
               styles.bottomBar,

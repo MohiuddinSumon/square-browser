@@ -123,6 +123,7 @@ All data is stored locally using AsyncStorage with consistent prefixes:
 - `@squarebrowser_exit_confirm` - Exit confirmation setting
 - `@squarebrowser_search_engine`, `@squarebrowser_dark_pages`, `@squarebrowser_text_zoom` - Browser settings
 - `@squarebrowser_schedules`, `@squarebrowser_blocking`, `@squarebrowser_commitment`, `@squarebrowser_pending_changes` - Accountability settings
+- `@squarebrowser_site_apps` - Sites installed as apps
 
 Day keys come from `utils/date.js` (`dayKey`, `shiftDay`), always in local time; never use `toISOString()` for a day. `plugins/withStorageSize.js` raises AsyncStorage's 6 MB limit to 200 MB. At startup, simple settings are read together (`SETTING_KEYS` in BrowserContext) and history loads last, after the tabs are ready. Never save over data after a failed read. Checked by `npm run check:storage`.
 
@@ -189,6 +190,9 @@ Rules are pure functions in `utils/protection.js` (checked by `npm run check:pro
 - *Page guess*: `screens/adultCheckScript.js` posts the title and first 6000 characters, `utils/adultText.js` scores them, and `AdultWarning` covers the page. It is a guess, so "Continue Anyway" always works (until the app closes, even with the commitment lock on). "Not an Adult Site" adds to `blocking.allowed`, which weakens the filter and so goes through the lock. Pages with an adult rating tag get no "continue". Search engines are skipped.
 
 Run `npm run check:adult` after touching any of it. Never claim it blocks everything.
+
+### Installed sites (app view)
+Android only. A page with a web app manifest gets an install button in the address bar, and `screens/siteAppScript.js` sends it `beforeinstallprompt` so its own Install button works. `SiteShortcuts.kt` pins a home-screen shortcut that opens `MainActivity` with `squarebrowser-app://open?id=..&url=..` (aimed at our activity only). The icon opens the site in an ordinary tab with the bars hidden ("app view"), so history, blocking, schedules and time limits all apply. State is in `context/useSiteApps.js`, rules in `utils/siteApp.js` (`npm run check:siteapp`). A link whose id isn't in the stored list is opened as an ordinary link. App view is never saved and ends as soon as the site's tab isn't on screen, or when the app's own icon is tapped (`onLauncherOpen`). Manifests are untrusted: start page and scope must be on the page's own origin. Downloading the site's icon when the user installs it is the **one exception** to "never fetch favicons". Design: `docs/superpowers/specs/2027-01-02-install-site-app-view-design.md`.
 
 ### Popups
 Never use `Alert.alert`: call `showDialog(title, message, buttons, { icon, tone, key })` from `components/AppDialog.js` (iOS falls back to the system alert), or `DialogFrame` + `DialogButton` for custom content. Colors are `getTheme().dialog`, the website's palette: green for the safe choice, `risk`/`destructive` red. Android stacks system alerts, so an event reported twice needed two taps to close; give such a dialog a `key`.
