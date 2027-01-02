@@ -117,6 +117,8 @@ object SiteShortcuts {
         .setIcon(icon)
         .setIntent(open)
         .build()
+      // Android keeps the old name and icon of a shortcut that is already there.
+      ShortcutManagerCompat.updateShortcuts(context, listOf(shortcut))
       listen(context)
       val accepted = PendingIntent.getBroadcast(
         context,
