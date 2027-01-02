@@ -23,6 +23,12 @@ export default {
     timeLeft: 'Na dziś zostało {{time}}',
   },
 
+  siteApp: {
+    install: 'Zainstaluj jako aplikację',
+    notInstallable: 'Tej strony nie da się zainstalować jako aplikacji.',
+    failed: 'Nie udało się dodać ikony do ekranu głównego.',
+  },
+
   nav: {
     back: 'Wstecz',
     forward: 'Dalej',

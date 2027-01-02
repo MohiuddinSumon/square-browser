@@ -16,6 +16,7 @@ import {
   DEFAULT_BLOCKING, BLOCKING_NOT_LOADED, DEFAULT_COMMITMENT, COMMITMENT_DELAY_MS,
   getBlockReason, enforceSafeSearch, scheduleBlockUntil, isLoosening, checkPin,
 } from '../utils/protection';
+import useSiteApps from './useSiteApps';
 
 const BrowserContext = createContext();
 
@@ -519,6 +520,15 @@ export const BrowserProvider = ({ children }) => {
     return verdict.safeUrl || url;
   }, [inspectUrl]);
 
+  // Sites installed as apps and app view.
+  const {
+    appReady, siteApps, appView, openSiteApp, endAppView, setPageManifest, canInstallSite,
+    installSite, shouldOfferInstall,
+  } = useSiteApps({
+    tabs, activeTabIndex, activeTabIndexRef, setTabs, setActiveTabIndex, tabsInitialized,
+    screenUrl, webViewRef, userAgent, setShowTabSwitcher, t,
+  });
+
   // Catch-all for pages that reached a tab without passing onShouldStartLoadWithRequest:
   // tabs restored at startup, back/forward, in-page (pushState) navigation, and sites added
   // to the block list while open. Blocked tabs go back to the home page; search pages get
@@ -743,6 +753,8 @@ export const BrowserProvider = ({ children }) => {
   const navigateTo = useCallback((url) => {
     const formattedUrl = screenUrl(formatUrl(url));
     if (!formattedUrl) return;
+    // Typing another address leaves the installed site.
+    endAppView();
 
     // Use functional update and ref to get current active index.
     // navRequestId increments on every external (address-bar) navigation so BrowserTab
@@ -761,7 +773,7 @@ export const BrowserProvider = ({ children }) => {
       }
       return prev;
     });
-  }, [formatUrl, screenUrl]);
+  }, [formatUrl, screenUrl, endAppView]);
 
   /**
    * Navigate to a URL in a new tab (for external links)
@@ -1016,6 +1028,15 @@ export const BrowserProvider = ({ children }) => {
     inspectUrl,
     blockedNotice,
     setBlockedNotice,
+    appReady,
+    siteApps,
+    appView,
+    openSiteApp,
+    endAppView,
+    setPageManifest,
+    canInstallSite,
+    installSite,
+    shouldOfferInstall,
   }), [
     history, bookmarks, tabs, activeTabIndex, activeTab, restoredTabIds, addTab, addTabInBackground, closeTab, closeAllTabs,
     setActiveTabIndex, updateTabState, currentUrl, navigateTo, navigateToNewTab, webViewRef,
@@ -1028,6 +1049,8 @@ export const BrowserProvider = ({ children }) => {
     extensionMs, extendTimer, setTimerScreenActive,
     schedules, blocking, commitment, pendingChanges, scheduleUntil,
     requestProtectionChange, cancelPendingChange, inspectUrl, blockedNotice,
+    appReady, siteApps, appView, openSiteApp, endAppView, setPageManifest, canInstallSite,
+    installSite, shouldOfferInstall,
   ]);
 
   return (

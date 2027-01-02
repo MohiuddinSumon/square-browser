@@ -4,7 +4,7 @@
  * App.js - Main application entry point
  * Sets up navigation and provides browser context to all screens
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { View, TouchableOpacity, StyleSheet, Text, Platform } from 'react-native';
@@ -25,6 +25,7 @@ import { StatusBar } from 'expo-status-bar';
 import { DialogHost } from './components/AppDialog';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getTheme } from './theme';
+import { routeLink } from './utils/siteApp';
 
 const Stack = createStackNavigator();
 
@@ -32,7 +33,7 @@ const Stack = createStackNavigator();
 const CustomBottomNav = () => {
   const navigation = useNavigation();
   const { tabs, setShowTabSwitcher, navigateTo, isDarkMode, t, activeTab, canGoBack: tabCanGoBack, canGoForward: tabCanGoForward, goBack, goForward,
-          timerEnabled, limitReached, strictMode } = useBrowser();
+          timerEnabled, limitReached, strictMode, appView } = useBrowser();
   const timerWallActive = timerEnabled && limitReached && strictMode;
   const insets = useSafeAreaInsets();
   // The home page has no web page behind it to move through.
@@ -67,6 +68,9 @@ const CustomBottomNav = () => {
     </TouchableOpacity>
   );
 
+  // An installed site is shown without the browser's bars.
+  if (appView) return null;
+
   return (
     <View style={[styles.bottomNav, { backgroundColor: colors.surface, borderTopColor: colors.separator, paddingBottom: Math.max(insets.bottom - 8, 0) }]}>
       {button({ icon: 'chevron-back', label: t('nav.back'), onPress: () => { navigation.navigate('Browser'); goBack(); }, disabled: timerWallActive || !canGoBack })}
@@ -92,39 +96,34 @@ const CustomBottomNav = () => {
 
 // Component to handle incoming URLs
 const UrlHandler = () => {
-  const { navigateToNewTab } = useBrowser();
+  const { appReady, navigateToNewTab, siteApps, openSiteApp } = useBrowser();
   const navigation = useNavigation();
+  const initialHandled = useRef(false);
 
+  // A ref, so listening does not restart every time the tabs or installed sites change.
+  const handle = useRef(null);
+  handle.current = (url) => {
+    const route = routeLink(url, siteApps);
+    if (route.type === 'ignore') return;
+    navigation.navigate('Browser');
+    if (route.type === 'app') openSiteApp(route.app);
+    else navigateToNewTab(route.url);
+  };
+
+  // Only once the saved tabs and installed sites are loaded: loading them afterwards would
+  // replace the tab a link just opened.
   useEffect(() => {
-    // Handle URL when app is opened from a link
-    const handleInitialUrl = async () => {
-      try {
-        const initialUrl = await Linking.getInitialURL();
-        if (initialUrl) {
-          console.log('[UrlHandler] Initial URL:', initialUrl);
-          navigation.navigate('Browser');
-          // Small delay to ensure Browser screen is mounted
-          setTimeout(() => navigateToNewTab(initialUrl), 100);
-        }
-      } catch (error) {
-        console.error('[UrlHandler] Error handling initial URL:', error);
-      }
-    };
-
-    // Handle URL when app is already running
-    const subscription = Linking.addEventListener('url', ({ url }) => {
-      console.log('[UrlHandler] Received URL:', url);
-      navigation.navigate('Browser');
-      // Small delay to ensure Browser screen is mounted
-      setTimeout(() => navigateToNewTab(url), 100);
-    });
-
-    handleInitialUrl();
-
-    return () => {
-      subscription.remove();
-    };
-  }, [navigateToNewTab, navigation]);
+    if (!appReady) return undefined;
+    const subscription = Linking.addEventListener('url', ({ url }) => handle.current(url));
+    // Once per mount: if Android recreates the activity, an icon tap arrives only this way.
+    if (!initialHandled.current) {
+      initialHandled.current = true;
+      Linking.getInitialURL()
+        .then((url) => { if (url) handle.current(url); })
+        .catch((error) => console.error('[UrlHandler] Error handling initial URL:', error));
+    }
+    return () => subscription.remove();
+  }, [appReady]);
 
   return null;
 };

@@ -354,6 +354,10 @@ const saveJson = async (key, value) => {
   }
 };
 
+/** Sites installed as apps: [{ id, name, startUrl, scope, iconUrl, maskable, orientation }] */
+export const loadSiteApps = () => loadJson('@squarebrowser_site_apps', []);
+export const saveSiteApps = (apps) => saveJson('@squarebrowser_site_apps', apps);
+
 /** @returns {Array} [{ id, enabled, start, end, days }] */
 export const loadSchedules = () => loadJson(SCHEDULES_KEY, []);
 export const saveSchedules = (schedules) => saveJson(SCHEDULES_KEY, schedules);

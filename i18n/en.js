@@ -28,6 +28,12 @@ export default {
     timeLeft: '{{time}} left today',
   },
 
+  siteApp: {
+    install: 'Install as app',
+    notInstallable: 'This site isn’t made to be installed.',
+    failed: 'The icon couldn’t be added to your home screen.',
+  },
+
   nav: {
     back: 'Back',
     forward: 'Forward',

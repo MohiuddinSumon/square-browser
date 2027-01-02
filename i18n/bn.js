@@ -23,6 +23,12 @@ export default {
     timeLeft: 'আজ আর {{time}} বাকি',
   },
 
+  siteApp: {
+    install: 'অ্যাপ হিসেবে ইনস্টল করুন',
+    notInstallable: 'এই সাইটটি অ্যাপ হিসেবে ইনস্টল করা যায় না।',
+    failed: 'হোম স্ক্রিনে আইকন যোগ করা গেল না।',
+  },
+
   nav: {
     back: 'পেছনে',
     forward: 'সামনে',

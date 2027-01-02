@@ -23,6 +23,12 @@ export default {
     timeLeft: 'Heute noch {{time}}',
   },
 
+  siteApp: {
+    install: 'Als App installieren',
+    notInstallable: 'Diese Website lässt sich nicht als App installieren.',
+    failed: 'Das Symbol konnte nicht zum Startbildschirm hinzugefügt werden.',
+  },
+
   nav: {
     back: 'Zurück',
     forward: 'Vorwärts',

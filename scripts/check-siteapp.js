@@ -55,6 +55,13 @@ assert.equal(s.matchLaunch({ id: app.id, url: app.startUrl }, [app]), app);
 assert.equal(s.matchLaunch({ id: app.id, url: 'https://evil.test/' }, [app]), null);
 assert.equal(s.matchLaunch({ id: 'nope', url: app.startUrl }, [app]), null);
 
+// What the app does with a link it is opened with.
+assert.deepEqual(s.routeLink(link, [app]), { type: 'app', app });
+assert.deepEqual(s.routeLink(link, []), { type: 'url', url: app.startUrl }); // forged or forgotten: an ordinary link
+assert.deepEqual(s.routeLink('squarebrowser-app://open?junk', [app]), { type: 'ignore' }); // never a web search
+assert.deepEqual(s.routeLink('SquareBrowser-App://x', [app]), { type: 'ignore' });
+assert.deepEqual(s.routeLink('https://b.test/', [app]), { type: 'url', url: 'https://b.test/' });
+
 const tab = (url, siteApp) => ({ url, siteApp });
 assert.equal(s.inAppView(app.id, tab('https://a.test/', app.id)), true);
 assert.equal(s.inAppView(app.id, tab('about:blank', app.id)), false);

@@ -120,3 +120,12 @@ export const planOpen = (app, tabs, appViewId, activeIndex) => {
   const index = tabs.findIndex((tab) => tab.siteApp === app.id && inScope(tab.url, app.scope));
   return index >= 0 ? { type: 'reuse', index } : { type: 'new' };
 };
+
+/** What to do with a link the app was opened with. */
+export const routeLink = (url, apps) => {
+  if (!/^squarebrowser-app:/i.test(url)) return { type: 'url', url };
+  const parsed = parseLaunchLink(url);
+  if (!parsed) return { type: 'ignore' };
+  const app = matchLaunch(parsed, apps);
+  return app ? { type: 'app', app } : { type: 'url', url: parsed.url };
+};
